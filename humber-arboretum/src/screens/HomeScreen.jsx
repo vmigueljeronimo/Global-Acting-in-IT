@@ -1,0 +1,66 @@
+// src/screens/HomeScreen.jsx
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { IconSettings, IconFish, IconComingSoon } from '../components/Icons';
+import { useSettings } from '../contexts/SettingsContext';
+import styles from './HomeScreen.module.css';
+
+export default function HomeScreen() {
+  const navigate = useNavigate();
+  const { strings } = useSettings();
+
+  return (
+    <div className={styles.screen}>
+
+      {/* Top bar */}
+      <div className={styles.topBar}>
+        <div className={styles.logoBadge}>🌳</div>
+        <button
+          className={styles.settingsBtn}
+          onClick={() => navigate('/settings')}
+          aria-label={strings.openSettings}
+        >
+          <IconSettings size={22} />
+        </button>
+      </div>
+
+      {/* Hero */}
+      <div className={styles.hero}>
+        <h1 className={styles.title}>
+          {strings.homeTitle.split('\n').map((line, index) => (
+            <React.Fragment key={index}>
+              {line}
+              {index < strings.homeTitle.split('\n').length - 1 && <br />}
+            </React.Fragment>
+          ))}
+        </h1>
+        <p className={styles.subtitle}>{strings.homeSubtitle}</p>
+        <button
+          className={styles.startBtn}
+          onClick={() => navigate('/explore')}
+        >
+          {strings.startExploring}
+        </button>
+      </div>
+
+      {/* Bottom nav */}
+      <div className="bottom-nav">
+        <button
+          className="nav-btn"
+          onClick={() => navigate('/fish')}
+          aria-label={strings.aquaticLife}
+        >
+          <IconFish size={28} />
+        </button>
+        <button
+          className="nav-btn"
+          onClick={() => navigate('/reports')}
+          aria-label={strings.reportsLabel || 'Relatórios'}
+        >
+          <IconComingSoon size={28} />
+        </button>
+      </div>
+
+    </div>
+  );
+}

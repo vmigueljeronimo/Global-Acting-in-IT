@@ -1,0 +1,167 @@
+.screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 20px 24px;
+}
+
+.carousel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(26, 107, 69, 0.08);
+  margin: 20px -20px 10px;
+  width: calc(100% + 40px);
+  cursor: grab;
+}
+
+.carousel:active {
+  cursor: grabbing;
+}
+
+.slideTrack {
+  display: flex;
+  transition: transform 0.32s ease;
+}
+
+.slide {
+  min-width: 100%;
+  padding: 24px 20px;
+  opacity: 0.75;
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+.slideActive {
+  opacity: 1;
+}
+
+.slideHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.slideYear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: #e8f5ee;
+  color: #145538;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.slideTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.05;
+  color: #1a4634;
+}
+
+.slideSummary {
+  margin-bottom: 18px;
+  color: #4a6e58;
+  line-height: 1.75;
+  font-size: 14px;
+}
+
+.statRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.statCard {
+  background: #f0faf5;
+  border-radius: 16px;
+  padding: 14px;
+  text-align: center;
+}
+
+.statValue {
+  font-size: 16px;
+  font-weight: 700;
+  color: #145538;
+  margin-bottom: 6px;
+}
+
+.statLabel {
+  font-size: 11px;
+  color: #5b7f6a;
+  text-transform: uppercase;
+  letter-spacing: 0.75px;
+}
+
+.factorBlock {
+  background: #fbfff9;
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.factorLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1a6b45;
+  margin-bottom: 10px;
+}
+
+.factorList {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.factorItem {
+  background: #ffffff;
+  border: 1px solid #d8eedf;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #4a6e58;
+  font-size: 13px;
+}
+
+.progressBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c5e0d0;
+  border: 1px solid #96b895;
+  cursor: pointer;
+}
+
+.dotActive {
+  background: #1a6b45;
+}
+
+.swipeHint {
+  margin-top: 8px;
+  color: #5b7f6a;
+  font-size: 12px;
+  text-align: center;
+}

@@ -1,0 +1,21 @@
+/* src/screens/ExploreScreen.module.css */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg-app);
+}
+
+.mapPlaceholder {
+  height: 130px;
+  background: #d4ede0;
+  border-radius: 12px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5a8a6e;
+  font-size: 13px;
+  border: 1px dashed #9dc9b2;
+}
