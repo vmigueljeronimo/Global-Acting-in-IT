@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "9bvca+6CaZs=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\migue\\OneDrive - Office 365 Fontys\\Desktop\\Global Acting in IT\\DatabaseConnection\\src\\GreenSpaceApi.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\migue\\.nuget\\packages\\npgsql\\7.0.8\\npgsql.7.0.8.nupkg.sha512"
+  ],
+  "logs": []
+}
