@@ -16,6 +16,7 @@ class ContactDbContext : DbContext
 
     // This property represents the Contacts table in the database.
     // Use db.Contacts to query, add, update, and delete contact rows.
+    // '= null!;' suppresses warnings, promising the compiler that EF Core will initialize it.
     public DbSet<ContactData> Contacts { get; set; } = null!;
 }
  

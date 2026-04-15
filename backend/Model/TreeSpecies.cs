@@ -1,0 +1,19 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lab.Model;
+
+// Acts as an encyclopedia entry for trees found in the park.
+// Maps to the "TreeSpecies" table in the database.
+public class TreeSpecies
+{
+    // Primary Key for the table.
+    [Key] public int SpeciesID { get; set; }
+    
+    // Column restricted to 50 characters, initialized to empty to avoid nulls.
+    [MaxLength(50)] public string CommonName { get; set; } = string.Empty;
+    [MaxLength(50)] public string ScientificName { get; set; } = string.Empty;
+    [MaxLength(50)] public string Description { get; set; } = string.Empty;
+    [MaxLength(50)] public string HabitatType { get; set; } = string.Empty;
+    [MaxLength(50)] public string TypeID { get; set; } = string.Empty;
+}

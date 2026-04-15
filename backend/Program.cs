@@ -5,8 +5,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add OpenAPI and DbContext services
 builder.Services.AddOpenApi();
+
+//default database for contact data (Test from LAB)
 builder.Services.AddDbContext<ContactDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+//database for arboretum data 
+builder.Services.AddDbContext<ArboretumDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("ArboretumConnection")));
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -26,6 +31,10 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ContactDbContext>();
     db.Database.EnsureCreated();
+
+    // This checks if arboretumdb and its tables exist, and creates them if they don't!
+    var arboretumDb = scope.ServiceProvider.GetRequiredService<ArboretumDbContext>();
+    arboretumDb.Database.EnsureCreated();
 }
 
 if (app.Environment.IsDevelopment())
