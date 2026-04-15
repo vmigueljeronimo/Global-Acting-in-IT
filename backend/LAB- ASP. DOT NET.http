@@ -1,0 +1,40 @@
+@URL = http://localhost:80
+
+GET {{URL}}/weatherforecast/
+Accept: application/json
+
+###Hello World
+
+GET {{URL}}/hello  
+
+
+### Get all contacts
+GET {{URL}}/contacts
+
+
+### Get contact by ID 
+GET {{URL}}/contacts/1
+
+
+### Create a new contact
+POST {{URL}}/contacts
+Content-Type: application/json
+
+{
+  "name": "test-test",
+  "email": "test@example.com",
+  "phone": "13243243-456-7890"
+}
+
+### Update contact 
+PUT {{URL}}/contacts/1
+Content-Type: application/json
+
+{
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "phone": "098-765-4321"
+}
+
+### Delete contact (replace 1 with actual ID)
+DELETE {{URL}}/contacts/6

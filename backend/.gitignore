@@ -1,0 +1,8 @@
+# Ignore the PostgreSQL data directory
+postgres-data/
+
+# Ignore the compiled binaries
+bin/
+
+# Ignore the object files
+obj/
