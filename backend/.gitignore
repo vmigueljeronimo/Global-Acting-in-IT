@@ -6,3 +6,6 @@ bin/
 
 # Ignore the object files
 obj/
+
+# Ignore Visual Studio files
+.vs/
