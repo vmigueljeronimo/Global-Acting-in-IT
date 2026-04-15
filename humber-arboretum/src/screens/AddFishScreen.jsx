@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSettings } from '../contexts/SettingsContext';
 import styles from './FishScreen.module.css';
 
 export default function AddFishScreen() {
   const navigate = useNavigate();
+  const { strings } = useSettings();
   const [emoji, setEmoji] = useState('🐟');
   const [name, setName] = useState('');
   const [scientific, setScientific] = useState('');
@@ -43,44 +45,44 @@ export default function AddFishScreen() {
   return (
     <div className={styles.screen}>
       <div className="top-bar">
-        <button className="back-btn" onClick={() => navigate(-1)} aria-label="Voltar">←</button>
-        <span className="screen-title">Adicionar Espécie</span>
+        <button className="back-btn" onClick={() => navigate(-1)} aria-label={strings.backButton}>←</button>
+        <span className="screen-title">{strings.addFishTitle}</span>
       </div>
 
       <div className={styles.body}>
         <form className={styles.addForm} onSubmit={handleSubmit}>
           <label>
-            Emoji
+            {strings.addFishEmojiLabel}
             <input value={emoji} onChange={e => setEmoji(e.target.value)} maxLength={2} />
           </label>
           <label>
-            Nome comum
+            {strings.addFishNameLabel}
             <input value={name} onChange={e => setName(e.target.value)} required />
           </label>
           <label>
-            Nome científico
+            {strings.addFishScientificLabel}
             <input value={scientific} onChange={e => setScientific(e.target.value)} />
           </label>
           <label>
-            Tamanho
+            {strings.addFishSizeLabel}
             <input value={size} onChange={e => setSize(e.target.value)} />
           </label>
           <label>
-            Habitat
+            {strings.addFishHabitatLabel}
             <input value={habitat} onChange={e => setHabitat(e.target.value)} />
           </label>
           <label>
-            Estado IUCN
+            {strings.addFishConservationLabel}
             <input value={conservation} onChange={e => setConservation(e.target.value)} />
           </label>
           <label>
-            Descrição
+            {strings.addFishDescriptionLabel}
             <textarea value={description} onChange={e => setDescription(e.target.value)} rows={4} />
           </label>
 
           <div className={styles.formActions}>
-            <button type="button" onClick={() => navigate(-1)} className={styles.cancelBtn}>Cancelar</button>
-            <button type="submit" className={styles.submitBtn}>Guardar</button>
+            <button type="button" onClick={() => navigate(-1)} className={styles.cancelBtn}>{strings.addFishCancel}</button>
+            <button type="submit" className={styles.submitBtn}>{strings.addFishSave}</button>
           </div>
         </form>
       </div>
