@@ -77,7 +77,7 @@ const Home = () => {
             letterSpacing: "0.18em",
             color: "#4b5563",
             marginBottom: 16,
-          }}>
+          }}>Hi
           </div>
         </div>
 
