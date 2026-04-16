@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>LAB__ASP._DOT_NET</RootNamespace>
+    <RootNamespace>Arboretum.Backend</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
