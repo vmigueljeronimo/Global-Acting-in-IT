@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import Home from "./pages/Home";
 import Water from "./pages/Water";
 import Trees from "./pages/Trees";
@@ -8,21 +8,31 @@ import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 
 function App() {
+  const location = useLocation();
+  const isLogin = location.pathname === "/login";
+
+  if (isLogin) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    );
+  }
+
   return (
-    <div>
+    <div style={{ minHeight: "100vh", background: "#f7f8fa" }}>
       <Navbar />
       <div style={{ display: "flex" }}>
         <Sidebar />
-        <div style={{ marginLeft: 0, flex: 1, padding: "48px", minHeight: "calc(100vh - 56px)" }}>
+        <main style={{ flex: 1, minHeight: "calc(100vh - 58px)", background: "#f7f8fa" }}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/water" element={<Water />} />
             <Route path="/trees" element={<Trees />} />
             <Route path="/add-data" element={<AddData />} />
-            <Route path="/login" element={<Login />} />
             <Route path="*" element={<Home />} />
           </Routes>
-        </div>
+        </main>
       </div>
     </div>
   );
