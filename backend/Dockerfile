@@ -7,17 +7,17 @@ FROM dhi.io/dotnet:10-sdk AS build
 WORKDIR /src
 
 #opies only the project file first.
-COPY ["LAB- ASP. DOT NET.csproj", "./"]
+COPY ["Arboretum.Backend.csproj", "./"]
 
 #Runs in the build image using the copied project file.
-RUN dotnet restore "./LAB- ASP. DOT NET.csproj"
+RUN dotnet restore "./Arboretum.Backend.csproj"
 
 #Copies the rest of your source code into the container.
 COPY . .
 
 #Builds and publishes the app in Release mode.
 #Outputs the published files to /app/publish
-RUN dotnet publish "./LAB- ASP. DOT NET.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./Arboretum.Backend.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 #Starts the runtime stage using the ASP.NET runtime image.
 FROM dhi.io/dotnet:10-sdk
@@ -35,4 +35,4 @@ EXPOSE 80
 #Sets the ASP.NET Core URL environment variable to listen on port 80 for incoming HTTP requests.
 ENV ASPNETCORE_URLS=http://+:80
 #Starts the app by running the published DLL
-ENTRYPOINT ["dotnet", "LAB- ASP. DOT NET.dll"]
+ENTRYPOINT ["dotnet", "Arboretum.Backend.dll"]
