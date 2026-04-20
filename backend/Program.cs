@@ -44,11 +44,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
 //demo entry points
 app.MapGet("/hello", () => "Hello World!");
 app.MapGet("/hello/{name}", (string name) => $"Hello {name}!");
@@ -102,33 +97,4 @@ app.MapDelete("/contacts/{id:int}", async (int id, ContactDbContext db) =>
 })
 .WithName("DeleteContact");
 
-   
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
-
-app.MapPost("/weatherforecast", (WeatherForecast forecast) =>
-{
-    // Here you can process the incoming forecast data, e.g., save it to a database
-   Console.WriteLine($"LOG: Received forecast for {forecast.Date}: {forecast.TemperatureC}°C, {forecast.Summary}");
-   return Results.Created($"/weatherforecast/{forecast.Date}", forecast);
-})
-.WithName("CreateWeatherForecast");
-
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
