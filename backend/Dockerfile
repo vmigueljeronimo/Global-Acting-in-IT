@@ -20,7 +20,7 @@ COPY . .
 RUN dotnet publish "./Arboretum.Backend.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 #Starts the runtime stage using the ASP.NET runtime image.
-FROM dhi.io/dotnet:10-sdk
+FROM dhi.io/aspnetcore:10
 #needs to be changed to runtime image when available
 
 #Sets the working directory for the runtime image to /app
