@@ -48,6 +48,10 @@ app.UseHttpsRedirection();
 app.MapGet("/hello", () => "Hello World!");
 app.MapGet("/hello/{name}", (string name) => $"Hello {name}!");
 
+
+//-------------------Contact endpoints------------------------------------------------//
+//Might be reused for the user db
+
 // GET /contacts - return all contacts from the database
 app.MapGet("/contacts", async (ContactDbContext db) =>
     await db.Contacts.ToListAsync())
@@ -96,5 +100,58 @@ app.MapDelete("/contacts/{id:int}", async (int id, ContactDbContext db) =>
     return Results.NoContent();
 })
 .WithName("DeleteContact");
+
+
+//-------------------arboretum data endpoints----------------------------------------------------------------//
+
+
+//------Fish Species--------//
+
+// GET //FishSpecies - return all FishSpecies from the database
+app.MapGet("/fishspecies", async (ArboretumDbContext db) =>
+    await db.FishSpecies.ToListAsync())
+   .WithName("GetFishSpecies");
+
+// GET /fishspecies/{id} - return one FishSpecies by its numeric Id
+app.MapGet("/fishspecies/{id:int}", async (int id, ArboretumDbContext db) =>
+{
+    var fish = await db.FishSpecies.FindAsync(id);
+    return fish is not null ? Results.Ok(fish) : Results.NotFound();
+})
+.WithName("GetFishSpeciesById");
+
+// POST /fishspecies - add a new FishSpecies to the database
+app.MapPost("/fishspecies", async (FishSpecies newFish, ArboretumDbContext db) =>
+{
+    db.FishSpecies.Add(newFish);
+    await db.SaveChangesAsync();
+    return Results.Created($"/fishspecies", newFish);
+})
+.WithName("CreateFishSpecies");
+
+// PUT /fishspecies/{id} - update an existing FishSpecies by Id
+app.MapPut("/fishspecies/{id:int}", async (int id, FishSpecies updatedFish, ArboretumDbContext db) =>
+{
+    var fish = await db.FishSpecies.FindAsync(id);
+    if (fish is null) return Results.NotFound();
+
+    // Automatically updates all properties of the fetched entity with values from the incoming entity
+    db.Entry(fish).CurrentValues.SetValues(updatedFish);
+    await db.SaveChangesAsync();
+    return Results.Ok(fish);
+})
+.WithName("UpdateFishSpecies");
+
+// DELETE /fishspecies/{id} - remove a FishSpecies from the database by Id
+app.MapDelete("/fishspecies/{id:int}", async (int id, ArboretumDbContext db) =>
+{
+    var fish = await db.FishSpecies.FindAsync(id);
+    if (fish is null) return Results.NotFound();
+
+    db.FishSpecies.Remove(fish);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+})
+.WithName("DeleteFishSpecies");
 
 app.Run();

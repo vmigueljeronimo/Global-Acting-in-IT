@@ -1,8 +1,5 @@
 @URL = http://localhost:80
 
-GET {{URL}}/weatherforecast/
-Accept: application/json
-
 ###Hello World
 
 GET {{URL}}/hello  
@@ -38,3 +35,33 @@ Content-Type: application/json
 
 ### Delete contact (replace 1 with actual ID)
 DELETE {{URL}}/contacts/6
+
+#----------------------------------------------------------#
+
+
+### Get all fish species
+GET {{URL}}/fishspecies
+
+### Get fish species by ID
+GET {{URL}}/fishspecies/1
+
+### Create a new fish species
+POST {{URL}}/fishspecies
+Content-Type: application/json
+
+{
+  "name": "Goldfish",
+  "description": "A small freshwater fish."
+}
+
+### Update fish species
+PUT {{URL}}/fishspecies/1
+Content-Type: application/json
+
+{
+  "name": "Koi",
+  "description": "An updated description for the fish."
+}
+
+### Delete fish species (replace 1 with actual ID)
+DELETE {{URL}}/fishspecies/1
