@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Droplets, Activity, Thermometer, Eye, AlertTriangle } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -84,14 +85,14 @@ function MetricCard({ icon, label, value, sub, warn }: MetricCardProps) {
     <div style={{
       background: "#fff", borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
       padding: "20px 24px", flex: "1 1 0", minWidth: 130,
-      border: warn ? "1.5px solid #fbbf24" : "1px solid #f0f0f0"
+      border: warn ? "1.5px solid #ef4444" : "1px solid #f0f0f0"
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
         <span style={{ fontSize: 13, color: "#6b7280", fontWeight: 500 }}>{label}</span>
         {icon}
       </div>
       <div style={{ fontSize: 28, fontWeight: 700, color: "#111", marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 13, color: warn ? "#ef4444" : "#6b7280", fontWeight: warn ? 600 : 400 }}>{sub}</div>
+      <div style={{ fontSize: 13, color: warn ? "#b91c1c" : "#6b7280", fontWeight: warn ? 600 : 400 }}>{sub}</div>
     </div>
   );
 }
@@ -126,14 +127,14 @@ const Water: React.FC = () => {
 
       {/* Alert Banner */}
       <div style={{
-        background: "#fff7ed", border: "1px solid #fed7aa",
+        background: "#fef2f2", border: "1px solid #fecaca",
         borderRadius: 12, padding: "14px 18px", marginBottom: 20,
         display: "flex", alignItems: "flex-start", gap: 12
       }}>
-        <span style={{ fontSize: 18, marginTop: 1 }}>⚠️</span>
+        <AlertTriangle size={18} color="#b91c1c" style={{ marginTop: 2, flexShrink: 0 }} />
         <div>
-          <span style={{ fontWeight: 700, color: "#c2410c" }}>{selectedPond}: </span>
-          <span style={{ color: "#c2410c", fontSize: 14 }}>{sensorData.alert}</span>
+          <span style={{ fontWeight: 700, color: "#b91c1c" }}>{selectedPond}: </span>
+          <span style={{ color: "#b91c1c", fontSize: 14 }}>{sensorData.alert}</span>
         </div>
       </div>
 
@@ -143,26 +144,26 @@ const Water: React.FC = () => {
           label="pH Level"
           value={sensorData.ph.value}
           sub={sensorData.ph.label}
-          icon={<svg width={22} height={22} fill="none" stroke="#60a5fa" strokeWidth={1.8} viewBox="0 0 24 24"><path d="M12 2C8 2 5 6 5 11c0 4.4 3.1 8.1 7 8.9V21h2v-1.1c3.9-.8 7-4.5 7-8.9 0-5-3-9-7-9z"/></svg>}
+          icon={<Droplets size={22} color="#60a5fa" />}
         />
         <MetricCard
           label="Dissolved O₂"
           value={sensorData.do2.value}
           sub={sensorData.do2.label}
           warn
-          icon={<svg width={22} height={22} fill="none" stroke="#f97316" strokeWidth={1.8} viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>}
+          icon={<Activity size={22} color="#f97316" />}
         />
         <MetricCard
           label="Temperature"
           value={sensorData.temp.value}
           sub={sensorData.temp.label}
-          icon={<svg width={22} height={22} fill="none" stroke="#22c55e" strokeWidth={1.8} viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>}
+          icon={<Thermometer size={22} color="#22c55e" />}
         />
         <MetricCard
           label="Turbidity"
           value={sensorData.turbidity.value}
           sub={sensorData.turbidity.label}
-          icon={<svg width={22} height={22} fill="none" stroke="#a855f7" strokeWidth={1.8} viewBox="0 0 24 24"><circle cx={12} cy={12} r={3}/><path d="M12 5v2M12 17v2M5 12H3M21 12h-2M7.05 7.05 5.64 5.64M18.36 18.36l-1.41-1.41M7.05 16.95l-1.41 1.41M18.36 5.64l-1.41 1.41"/></svg>}
+          icon={<Eye size={22} color="#a855f7" />}
         />
       </div>
 
@@ -184,7 +185,10 @@ const Water: React.FC = () => {
         fontWeight: 500, marginTop: 16, fontSize: 15,
         boxShadow: "0 2px 8px rgba(0,0,0,0.04)", border: "1px solid #f0f0f0"
       }}>
-        💧 Monitored Ponds: {ponds.map(p => p.name).join(", ")}
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Droplets size={16} color="#60a5fa" />
+          Monitored Ponds: {ponds.map(p => p.name).join(", ")}
+        </span>
       </div>
     </div>
   );

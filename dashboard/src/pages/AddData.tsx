@@ -45,7 +45,7 @@ const AddData: React.FC = () => {
     <div style={{ padding: "28px 28px 60px", background: "#f5f6fa", minHeight: "100vh" }}>
 
       {/* Page Header */}
-      <h2 style={{ fontWeight: 700, fontSize: 24, marginBottom: 4, color: "#111" }}>Log Water Data</h2>
+      <h2 style={{ fontWeight: 700, fontSize: 22, marginBottom: 4, color: "#111" }}>Log Water Data</h2>
       <p style={{ color: "#6b7280", marginBottom: 28, fontSize: 14 }}>
         Manually enter water quality measurements for the monitoring system
       </p>

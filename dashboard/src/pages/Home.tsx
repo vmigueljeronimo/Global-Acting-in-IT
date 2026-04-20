@@ -1,4 +1,12 @@
 import { useNavigate } from "react-router-dom";
+import { Droplets, TreePine, PlusCircle } from "lucide-react";
+
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning!";
+  if (hour < 18) return "Good afternoon!";
+  return "Good evening!";
+};
 
 const Home = () => {
   const navigate = useNavigate();
@@ -8,34 +16,21 @@ const Home = () => {
       label: "Water Quality",
       desc: "Monitor pond sensors and water parameters",
       to: "/water",
-      icon: (
-        <svg width={22} height={22} fill="none" stroke="#2563eb" strokeWidth={1.8} viewBox="0 0 24 24">
-          <path d="M12 2C8.5 7 5 10.5 5 14a7 7 0 0 0 14 0c0-3.5-3.5-7-7-12z"/>
-        </svg>
-      ),
+      icon: <Droplets size={22} color="#2563eb" />,
       bg: "#eff6ff", border: "#dbeafe",
     },
     {
       label: "Tree Health",
       desc: "View tree status and health indicators",
       to: "/trees",
-      icon: (
-        <svg width={22} height={22} fill="none" stroke="#16a34a" strokeWidth={1.8} viewBox="0 0 24 24">
-          <path d="M12 22v-7"/><path d="M9 7 6 11h6l-3 4h6l-4 5"/>
-          <path d="M15 7h-6l3-5 3 5z"/>
-        </svg>
-      ),
+      icon: <TreePine size={22} color="#16a34a" />,
       bg: "#f0fdf4", border: "#bbf7d0",
     },
     {
       label: "Log Data",
       desc: "Submit new field measurements",
       to: "/add-data",
-      icon: (
-        <svg width={22} height={22} fill="none" stroke="#7c3aed" strokeWidth={1.8} viewBox="0 0 24 24">
-          <circle cx={12} cy={12} r={9}/><path d="M12 8v8M8 12h8"/>
-        </svg>
-      ),
+      icon: <PlusCircle size={22} color="#7c3aed" />,
       bg: "#faf5ff", border: "#e9d5ff",
     },
   ];
@@ -53,36 +48,19 @@ const Home = () => {
         position: "relative",
         overflow: "hidden",
       }}>
-        {/* Decorative blob */}
-        <div style={{
-          position: "absolute", right: -30, top: -30,
-          width: 180, height: 180, borderRadius: "50%",
-          background: "rgba(34,197,94,0.10)", pointerEvents: "none"
-        }} />
-
         <div style={{ marginBottom: 12 }}>
           <h1 style={{
             margin: "0 0 6px",
             fontWeight: 700,
             fontSize: 24,
-            letterSpacing: "0.12em",
             color: "#1a1a1a",
-            textTransform: "uppercase",
           }}>
-            Arboretum Monitoring
+            {getGreeting()}
           </h1>
-          <div style={{
-            fontWeight: 400,
-            fontSize: 16,
-            letterSpacing: "0.18em",
-            color: "#4b5563",
-            marginBottom: 16,
-          }}>Hi
-          </div>
         </div>
 
         <p style={{ color: "#166534", fontSize: 15, margin: 0, maxWidth: 460, lineHeight: 1.6 }}>
-          Real-time insights for water quality, tree health, and environmental data across the arboretum grounds.
+          Welcome to the Arboretum Monitoring Dashboard.
         </p>
       </div>
 

@@ -1,31 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-
-const ArboretumLogo = () => (
-  <svg width={55} height={38} viewBox="0 0 150 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Circles */}
-    {/* Left Teal Circle */}
-    <circle cx="30" cy="46" r="26" fill="#5BBFB5" opacity="0.85"/>
-    {/* Right Coral Circle */}
-    <circle cx="100" cy="50" r="22" fill="#E07B6A" opacity="0.85"/>
-    {/* Middle Green Circle */}
-    <circle cx="65" cy="38" r="30" fill="#8FD9A8" opacity="0.90"/>
-
-    {/* Left Tree */}
-    <line x1="30" y1="72" x2="30" y2="34" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-    <line x1="30" y1="48" x2="20" y2="38" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-    <line x1="30" y1="48" x2="40" y2="38" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-
-    {/* Middle Tree */}
-    <line x1="65" y1="75" x2="65" y2="22" stroke="#1a1a1a" strokeWidth="2.4" strokeLinecap="round"/>
-    <line x1="65" y1="42" x2="53" y2="28" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-    <line x1="65" y1="42" x2="77" y2="28" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-
-    {/* Right Tree */}
-    <line x1="100" y1="72" x2="100" y2="40" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-    <line x1="100" y1="56" x2="91" y2="46" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-    <line x1="100" y1="56" x2="109" y2="46" stroke="#1a1a1a" strokeWidth="2.2" strokeLinecap="round"/>
-  </svg>
-);
+import humberLogo from "../assets/humber-logo.png";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -71,23 +45,7 @@ const Navbar = () => {
 
         {/* Logo as Home Button */}
         <button className="nav-logo-btn" onClick={() => navigate("/")}>
-          <ArboretumLogo />
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
-            <span style={{
-              fontWeight: 700, fontSize: 13,
-              letterSpacing: "0.12em", color: "#1a1a1a",
-              textTransform: "uppercase",
-            }}>
-              Humber
-            </span>
-            <span style={{
-              fontWeight: 400, fontSize: 11,
-              letterSpacing: "0.18em", color: "#4b5563",
-              textTransform: "uppercase",
-            }}>
-              Arboretum
-            </span>
-          </div>
+          <img src={humberLogo} alt="Humber Arboretum" style={{ height: 40 }} />
         </button>
 
         {/* Logout */}

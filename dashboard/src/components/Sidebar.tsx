@@ -1,35 +1,21 @@
 import { Link, useLocation } from "react-router-dom";
+import { Droplets, TreePine, PlusCircle } from "lucide-react";
 
 const nav = [
   {
     name: "Water",
     to: "/water",
-    icon: (active: boolean) => (
-      <svg width={18} height={18} fill="none" stroke={active ? "#2563eb" : "#6b7280"} strokeWidth={1.8} viewBox="0 0 24 24">
-        <path d="M12 2C8.5 7 5 10.5 5 14a7 7 0 0 0 14 0c0-3.5-3.5-7-7-12z"/>
-      </svg>
-    ),
+    icon: (active: boolean) => <Droplets size={18} color={active ? "#2563eb" : "#6b7280"} />,
   },
   {
     name: "Trees",
     to: "/trees",
-    icon: (active: boolean) => (
-      <svg width={18} height={18} fill="none" stroke={active ? "#2563eb" : "#6b7280"} strokeWidth={1.8} viewBox="0 0 24 24">
-        <path d="M12 22v-7"/>
-        <path d="M9 7 6 11h6l-3 4h6l-4 5"/>
-        <path d="M15 7h-6l3-5 3 5z"/>
-      </svg>
-    ),
+    icon: (active: boolean) => <TreePine size={18} color={active ? "#2563eb" : "#6b7280"} />,
   },
   {
     name: "Add Data",
     to: "/add-data",
-    icon: (active: boolean) => (
-      <svg width={18} height={18} fill="none" stroke={active ? "#2563eb" : "#6b7280"} strokeWidth={1.8} viewBox="0 0 24 24">
-        <circle cx={12} cy={12} r={9}/>
-        <path d="M12 8v8M8 12h8"/>
-      </svg>
-    ),
+    icon: (active: boolean) => <PlusCircle size={18} color={active ? "#2563eb" : "#6b7280"} />,
   },
 ];
 
@@ -91,19 +77,6 @@ const Sidebar = () => {
         })}
       </nav>
 
-      {/* Bottom version tag */}
-      <div style={{ marginTop: "auto", padding: "0 12px" }}>
-        <div style={{
-          fontSize: 11, color: "#d1d5db", borderTop: "1px solid #f0f0f0",
-          paddingTop: 14, display: "flex", alignItems: "center", gap: 6
-        }}>
-          <div style={{
-            width: 6, height: 6, borderRadius: "50%", background: "#22c55e",
-            boxShadow: "0 0 0 2px #dcfce7"
-          }} />
-          System online
-        </div>
-      </div>
     </aside>
   );
 };
