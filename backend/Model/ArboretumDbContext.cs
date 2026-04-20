@@ -22,4 +22,6 @@ class ArboretumDbContext : DbContext
     public DbSet<IotSensor> IotSensors { get; set; } = null!;
     public DbSet<AnalyticsIndicator> AnalyticsIndicators { get; set; } = null!;
     public DbSet<Alert> Alerts { get; set; } = null!;
+    public DbSet<User> Users { get; set; } = null!;
+    public DbSet<GreenSpace> GreenSpaces { get; set; } = null!;
 }
