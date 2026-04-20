@@ -44,14 +44,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
 //demo entry points
 app.MapGet("/hello", () => "Hello World!");
 app.MapGet("/hello/{name}", (string name) => $"Hello {name}!");
+
+
+//-------------------Contact endpoints------------------------------------------------//
+//Might be reused for the user db
 
 // GET /contacts - return all contacts from the database
 app.MapGet("/contacts", async (ContactDbContext db) =>
@@ -102,33 +101,57 @@ app.MapDelete("/contacts/{id:int}", async (int id, ContactDbContext db) =>
 })
 .WithName("DeleteContact");
 
-   
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+//-------------------arboretum data endpoints----------------------------------------------------------------//
 
-app.MapPost("/weatherforecast", (WeatherForecast forecast) =>
+
+//------Fish Species--------//
+
+// GET //FishSpecies - return all FishSpecies from the database
+app.MapGet("/fishspecies", async (ArboretumDbContext db) =>
+    await db.FishSpecies.ToListAsync())
+   .WithName("GetFishSpecies");
+
+// GET /fishspecies/{id} - return one FishSpecies by its numeric Id
+app.MapGet("/fishspecies/{id:int}", async (int id, ArboretumDbContext db) =>
 {
-    // Here you can process the incoming forecast data, e.g., save it to a database
-   Console.WriteLine($"LOG: Received forecast for {forecast.Date}: {forecast.TemperatureC}°C, {forecast.Summary}");
-   return Results.Created($"/weatherforecast/{forecast.Date}", forecast);
+    var fish = await db.FishSpecies.FindAsync(id);
+    return fish is not null ? Results.Ok(fish) : Results.NotFound();
 })
-.WithName("CreateWeatherForecast");
+.WithName("GetFishSpeciesById");
+
+// POST /fishspecies - add a new FishSpecies to the database
+app.MapPost("/fishspecies", async (FishSpecies newFish, ArboretumDbContext db) =>
+{
+    db.FishSpecies.Add(newFish);
+    await db.SaveChangesAsync();
+    return Results.Created($"/fishspecies", newFish);
+})
+.WithName("CreateFishSpecies");
+
+// PUT /fishspecies/{id} - update an existing FishSpecies by Id
+app.MapPut("/fishspecies/{id:int}", async (int id, FishSpecies updatedFish, ArboretumDbContext db) =>
+{
+    var fish = await db.FishSpecies.FindAsync(id);
+    if (fish is null) return Results.NotFound();
+
+    // Automatically updates all properties of the fetched entity with values from the incoming entity
+    db.Entry(fish).CurrentValues.SetValues(updatedFish);
+    await db.SaveChangesAsync();
+    return Results.Ok(fish);
+})
+.WithName("UpdateFishSpecies");
+
+// DELETE /fishspecies/{id} - remove a FishSpecies from the database by Id
+app.MapDelete("/fishspecies/{id:int}", async (int id, ArboretumDbContext db) =>
+{
+    var fish = await db.FishSpecies.FindAsync(id);
+    if (fish is null) return Results.NotFound();
+
+    db.FishSpecies.Remove(fish);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+})
+.WithName("DeleteFishSpecies");
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
