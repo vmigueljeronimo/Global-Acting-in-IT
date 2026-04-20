@@ -1,21 +1,10 @@
 // src/screens/FishScreen.jsx
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/Icons';
+import { IconChevronLeft, IconPlus, IconCamera } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
 import fishData from '../data/fishData';
 import styles from './FishScreen.module.css';
-
-// ── Dot indicators ──────────────────────────────────────────────
-function Dots({ total, active }) {
-  return (
-    <div className={styles.dots}>
-      {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className={`${styles.dot} ${i === active ? styles.dotActive : ''}`} />
-      ))}
-    </div>
-  );
-}
 
 // ── Main screen ─────────────────────────────────────────────────
 export default function FishScreen() {
@@ -25,7 +14,6 @@ export default function FishScreen() {
   const [index,   setIndex]   = useState(0);
   const cardRef = useRef(null);
   const imageRef = useRef(null);
-  // infoRef removed (no central info panel now)
   const wrapperRef = useRef(null);
   const bgRef = useRef(null);
   const rippleRef = useRef(null);
@@ -37,40 +25,57 @@ export default function FishScreen() {
   const fishShadowRef = useRef(null);
   const sunRef = useRef(null);
 
+  // ref for the circle+dots group (moved as one foreground unit)
+  const circleWrapRef = useRef(null);
+
+  // swipe tracking
+  const swipeStartX = useRef(null);
+  const swipeStartY = useRef(null);
+
   // refs for animation state (no re-renders)
   const rafRef = useRef(null);
   const targetRef = useRef({ tx: 0, ty: 0 });
   const stateRef = useRef({ tx: 0, ty: 0 });
 
+  // camera refs
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
   const current = species[index];
 
   function formatSize(sizeString) {
-    if (unit === 'metric') {
-      return sizeString;
-    }
-
+    if (unit === 'metric') return sizeString;
     const match = sizeString.match(/(\d+(?:\.\d+)?)–(\d+(?:\.\d+)?)/);
-    if (!match) {
-      return sizeString.replace(/cm/g, 'inches');
-    }
-
+    if (!match) return sizeString.replace(/cm/g, 'inches');
     const first = Math.round(Number(match[1]) * 0.393701);
     const second = Math.round(Number(match[2]) * 0.393701);
     return `${first}–${second} in`;
   }
 
-  const [needsPermission, setNeedsPermission] = useState(false);
-  const [motionPermission, setMotionPermission] = useState('idle'); // 'idle' | 'granted' | 'denied'
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState(null);
 
-  function prev() {
-    setIndex(i => (i - 1 + species.length) % species.length);
+  function prev() { setIndex(i => (i - 1 + species.length) % species.length); }
+  function next() { setIndex(i => (i + 1) % species.length); }
+
+  function handleSwipeStart(e) {
+    swipeStartX.current = e.touches[0].clientX;
+    swipeStartY.current = e.touches[0].clientY;
   }
 
-  function next() {
-    setIndex(i => (i + 1) % species.length);
+  function handleSwipeEnd(e) {
+    if (swipeStartX.current === null) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX.current;
+    const dy = e.changedTouches[0].clientY - swipeStartY.current;
+    // Only trigger on clearly horizontal swipes (dx dominant, min 48px)
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) {
+      dx < 0 ? next() : prev();
+    }
+    swipeStartX.current = null;
+    swipeStartY.current = null;
   }
 
-  // Load any custom fish saved in localStorage (from AddFishScreen)
+  // Load custom fish from localStorage
   useEffect(() => {
     try {
       const raw = localStorage.getItem('customFish');
@@ -83,50 +88,74 @@ export default function FishScreen() {
     }
   }, []);
 
-  // Detect if the environment requires explicit permission for device motion (iOS Safari)
+  // Stop camera stream on unmount
   useEffect(() => {
-    try {
-      const dm = typeof DeviceMotionEvent !== 'undefined' ? DeviceMotionEvent : null;
-      const dop = typeof DeviceOrientationEvent !== 'undefined' ? DeviceOrientationEvent : null;
-      if ((dm && typeof dm.requestPermission === 'function') || (dop && typeof dop.requestPermission === 'function')) {
-        setNeedsPermission(true);
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
       }
-    } catch (err) {
-      // ignore
-    }
+    };
   }, []);
 
-  async function enableMotionPermission() {
-    try {
-      // Prefer DeviceMotionEvent, fallback to DeviceOrientationEvent
-      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-        const res = await DeviceMotionEvent.requestPermission();
-        if (res === 'granted') {
-          setMotionPermission('granted');
-          setNeedsPermission(false);
-          return;
-        }
-      }
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const res = await DeviceOrientationEvent.requestPermission();
-        if (res === 'granted') {
-          setMotionPermission('granted');
-          setNeedsPermission(false);
-          return;
-        }
-      }
-      setMotionPermission('denied');
-    } catch (err) {
-      console.error('permission request failed', err);
-      setMotionPermission('denied');
+  async function startCamera() {
+    if (!window.isSecureContext) {
+      setCameraError('HTTPS required for camera');
+      return;
     }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('Camera not supported in this browser');
+      return;
+    }
+    try {
+      setCameraError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setCameraActive(true);
+    } catch (err) {
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setCameraError('Camera access denied');
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        setCameraError('No camera found');
+      } else {
+        setCameraError('Camera unavailable');
+      }
+    }
+  }
+
+  function stopCamera() {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+    setCameraError(null);
+  }
+
+  async function toggleCamera() {
+    if (cameraActive) { stopCamera(); return; }
+    // Silently request iOS motion permission while we have a user gesture
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+        await DeviceOrientationEvent.requestPermission();
+    } catch (_) { /* ignore */ }
+    startCamera();
   }
 
   // ── 3D / parallax handlers ───────────────────────────────────
   useEffect(() => {
     const wrapper = wrapperRef.current;
-    const card = cardRef.current; // circle
+    const card = cardRef.current;
     const image = imageRef.current;
+    const circleWrap = circleWrapRef.current;
     const bg = bgRef.current;
     const ripple = rippleRef.current;
     const lily = lilyRef.current;
@@ -137,30 +166,24 @@ export default function FishScreen() {
     if (!wrapper || !card || !image) return;
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const maxTilt = 12; // degrees
-    const maxTranslate = 18; // px for parallax layers
-  const maxTranslateBg = 10; // smaller movement for background
+    const maxTilt = 7;        // subtle rotation — translation is the star
+    const maxTranslate = 34;  // enough to clearly feel on a phone
 
     function setTargetsFromPointer(normX, normY) {
-      // normX,normY in [-1,1]
       targetRef.current.tx = clamp(normY * maxTilt, -maxTilt, maxTilt);
       targetRef.current.ty = clamp(-normX * maxTilt, -maxTilt, maxTilt);
       targetRef.current.px = clamp(-normX * maxTranslate, -maxTranslate, maxTranslate);
       targetRef.current.py = clamp(-normY * maxTranslate, -maxTranslate, maxTranslate);
     }
 
-    // device orientation
     function onDeviceOrient(e) {
-      // gamma: left to right [-90,90], beta: front to back [-180,180]
-      const gamma = e.gamma || 0; // left/right
-      const beta = e.beta || 0; // front/back
-      // normalize to [-1,1]
+      const gamma = e.gamma || 0;
+      const beta = e.beta || 0;
       const nx = clamp(gamma / 30, -1, 1);
       const ny = clamp(beta / 30, -1, 1);
       setTargetsFromPointer(nx, ny);
     }
 
-    // mouse move (desktop fallback) - use wrapper area so whole block responds
     function onMouseMove(e) {
       const rect = wrapper.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -170,53 +193,51 @@ export default function FishScreen() {
       setTargetsFromPointer(nx, ny);
     }
 
-    // reset when leaving
     function onLeave() {
       targetRef.current = { tx: 0, ty: 0, px: 0, py: 0 };
     }
 
-    // animation loop: lerp towards target and apply transforms
     function animate() {
       const s = stateRef.current;
       const t = targetRef.current;
-      // simple exponential smoothing
       s.tx += (t.tx - s.tx) * 0.12;
       s.ty += (t.ty - s.ty) * 0.12;
       s.px = (s.px || 0) + ((t.px || 0) - (s.px || 0)) * 0.12;
       s.py = (s.py || 0) + ((t.py || 0) - (s.py || 0)) * 0.12;
 
-  // rotate the whole centered block for a global 3D feeling
-  wrapper.style.transform = `rotateX(${s.tx}deg) rotateY(${s.ty}deg)`;
+      // Subtle global tilt for 3D depth cue
+      wrapper.style.transform = `rotateX(${s.tx}deg) rotateY(${s.ty}deg)`;
 
-  // parallax for circle content (pop forward)
-  card.style.transform = `translate3d(0,0,18px)`;
-  image.style.transform = `translate3d(${s.px}px, ${s.py}px, 26px) scale(1.02)`;
-  // (no central info panel now)
+      // ── Foreground: fish circle + dots float the most ──
+      if (circleWrap) circleWrap.style.transform = `translate3d(${s.px}px, ${s.py}px, 0)`;
+      // Circle itself pops in Z; emoji gets a tiny inner float
+      card.style.transform = `translate3d(0, 0, 20px)`;
+      image.style.transform = `translate3d(${s.px * 0.12}px, ${s.py * 0.12}px, 10px) scale(1.02)`;
 
-  // subtle background parallax: different multipliers for depth
+      // ── Midground: info panels move same direction, less magnitude ──
+      if (leftRef?.current)  leftRef.current.style.transform  = `translate3d(${s.px * 0.6}px, ${s.py * 0.6}px, 0)`;
+      if (rightRef?.current) rightRef.current.style.transform = `translate3d(${s.px * 0.6}px, ${s.py * 0.6}px, 0)`;
+
+      // ── Background layers ──
       if (bg) bg.style.transform = `translate3d(${s.px * 0.18}px, ${s.py * 0.18}px, 0px) scale(1.03)`;
       if (ripple) ripple.style.transform = `translate3d(${s.px * 0.08}px, ${s.py * 0.08}px, 0px) scale(1.01)`;
-      if (lily) lily.style.transform = `translate3d(${s.px * -0.25}px, ${s.py * -0.25}px, 0px) rotate(${s.ty * 0.6}deg)`;
-      if (reedL) reedL.style.transform = `translate3d(${s.px * -0.05}px, ${s.py * -0.02}px, 0px) rotate(${s.ty * 0.6}deg)`;
+      if (lily) lily.style.transform = `translate3d(${s.px * -0.22}px, ${s.py * -0.22}px, 0px) rotate(${s.ty * 0.5}deg)`;
+      if (reedL) reedL.style.transform = `translate3d(${s.px * -0.05}px, ${s.py * -0.02}px, 0px) rotate(${s.ty * 0.5}deg)`;
       if (reedR) reedR.style.transform = `translate3d(${s.px * 0.05}px, ${s.py * 0.02}px, 0px) rotate(${s.ty * -0.4}deg)`;
       if (fishShadow) fishShadow.style.transform = `translate3d(${s.px * 0.12}px, ${s.py * 0.12}px, 0px) scale(1.02)`;
       if (sun) sun.style.transform = `translate3d(${s.px * -0.06}px, ${s.py * -0.04}px, 0px)`;
-      if (leftRef?.current) leftRef.current.style.transform = `translate3d(${s.px * -0.5}px, ${s.py * -0.2}px, 0px)`;
-      if (rightRef?.current) rightRef.current.style.transform = `translate3d(${s.px * 0.5}px, ${s.py * 0.2}px, 0px)`;
 
       rafRef.current = requestAnimationFrame(animate);
     }
 
-  // listeners
-  wrapper.addEventListener('mousemove', onMouseMove);
-  wrapper.addEventListener('mouseleave', onLeave);
+    wrapper.addEventListener('mousemove', onMouseMove);
+    wrapper.addEventListener('mouseleave', onLeave);
     window.addEventListener('deviceorientation', onDeviceOrient, true);
-
     rafRef.current = requestAnimationFrame(animate);
 
     return () => {
-  wrapper.removeEventListener('mousemove', onMouseMove);
-  wrapper.removeEventListener('mouseleave', onLeave);
+      wrapper.removeEventListener('mousemove', onMouseMove);
+      wrapper.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('deviceorientation', onDeviceOrient, true);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
@@ -225,8 +246,17 @@ export default function FishScreen() {
   return (
     <div className={styles.screen}>
 
-      {/* Decorative pond background (wireframe) */}
-      <div className={styles.pondBg} aria-hidden="true">
+      {/* Pond background — switches to live camera when active */}
+      <div className={`${styles.pondBg} ${cameraActive ? styles.cameraMode : ''}`} aria-hidden="true">
+        {/* Live camera video — always mounted so srcObject can be set before state updates */}
+        <video
+          ref={videoRef}
+          className={styles.cameraVideo}
+          autoPlay
+          playsInline
+          muted
+          aria-hidden="true"
+        />
         <div className={styles.water} ref={bgRef} />
         <div className={styles.sun} ref={sunRef} />
         <div className={styles.fishShadow} ref={fishShadowRef} />
@@ -237,72 +267,71 @@ export default function FishScreen() {
       </div>
 
       {/* Top bar */}
-      <div className="top-bar">
+      <div className={`top-bar ${styles.topBar}`}>
         <button className="back-btn" onClick={() => navigate('/')} aria-label={strings.previousSpecies}>
           <IconChevronLeft />
         </button>
         <span className="screen-title">{strings.aquaticLife}</span>
+        <button
+          className={`${styles.cameraBtn} ${cameraActive ? styles.cameraBtnActive : ''}`}
+          onClick={toggleCamera}
+          aria-label={cameraActive ? 'Stop camera' : 'Start camera'}
+          aria-pressed={cameraActive}
+        >
+          <IconCamera size={20} color={cameraActive ? '#ffffff' : '#1a6b45'} />
+        </button>
       </div>
 
-      {/* Motion permission UI for iOS */}
-      {needsPermission && (
-        <div className={styles.motionWrap} aria-hidden={false}>
-          <button className={styles.motionBtn} onClick={enableMotionPermission}>
-            Enable motion
-          </button>
-          {motionPermission === 'granted' && <div className={styles.motionStatus}>Granted</div>}
-          {motionPermission === 'denied' && <div className={styles.motionError}>Denied</div>}
+      {/* Camera error toast */}
+      {cameraError && (
+        <div className={styles.cameraErrorToast} role="alert">
+          {cameraError}
         </div>
       )}
 
-      <div className={styles.body}>
+      <div
+        className={styles.body}
+        onTouchStart={handleSwipeStart}
+        onTouchEnd={handleSwipeEnd}
+      >
 
-    {/* Center layout: left info (2 rects) — circle with fish — right info (2 rects) */}
-    <div className={styles.centerWrap} ref={wrapperRef}>
-            <button className={styles.arrow} onClick={prev} aria-label={strings.previousSpecies}>
-              <IconChevronLeft size={20} />
-            </button>
-
-            <div className={styles.centerArea}>
-              <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{current.name}</div>
-                  <div className={styles.rectSub}>{current.scientific}</div>
-                </div>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{strings.sizeLabel}</div>
-                  <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
-                </div>
+        {/* Center layout: left info — circle — right info */}
+        <div className={styles.centerWrap} ref={wrapperRef}>
+          <div className={styles.centerArea}>
+            <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
+              <div className={styles.infoRect}>
+                <div className={styles.rectTitle}>{current.name}</div>
+                <div className={styles.rectSub}>{current.scientific}</div>
               </div>
-
-              <div className={styles.circleWrap}>
-                <div className={styles.circle} ref={cardRef}>
-                  <div className={styles.circleInner} ref={imageRef}>
-                    <span className={styles.fishEmoji}>{current.emoji}</span>
-                  </div>
-                  <div className={styles.statusBadge}>{current.status}</div>
-                </div>
-                <Dots total={species.length} active={index} />
-              </div>
-
-              <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{strings.iucnLabel}</div>
-                  <div className={styles.rectSub}>{current.conservation}</div>
-                </div>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
-                  <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
-                </div>
+              <div className={styles.infoRect}>
+                <div className={styles.rectTitle}>{strings.sizeLabel}</div>
+                <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
               </div>
             </div>
 
-            <button className={styles.arrow} onClick={next} aria-label={strings.nextSpecies}>
-              <IconChevronRight size={20} />
-            </button>
-          </div>
+            <div className={styles.circleWrap} ref={circleWrapRef}>
+              <div className={styles.circle} ref={cardRef}>
+                <div className={styles.circleInner} ref={imageRef}>
+                  <span className={styles.fishEmoji}>{current.emoji}</span>
+                </div>
+                <div className={styles.statusBadge}>{current.status}</div>
+              </div>
+            </div>
 
-        {/* Add species button — navigates to form */}
+            <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
+              <div className={styles.infoRect}>
+                <div className={styles.rectTitle}>{strings.iucnLabel}</div>
+                <div className={styles.rectSub}>{current.conservation}</div>
+              </div>
+              <div className={styles.infoRect}>
+                <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
+                <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Add species button */}
         <button className={styles.addBtn} onClick={() => navigate('/fish/add')}>
           <IconPlus size={16} />
           {strings.addSpecies}

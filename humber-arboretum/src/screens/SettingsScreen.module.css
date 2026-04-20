@@ -38,32 +38,36 @@
 
 /* Toggle */
 .toggle {
-  width: 42px;
-  height: 24px;
+  width: 51px;
+  height: 31px;
   background: var(--green-100);
   border: none;
-  border-radius: 12px;
+  border-radius: 16px;
   position: relative;
   cursor: pointer;
   transition: background 0.2s;
   flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .toggle.on {
   background: var(--green-600);
 }
 .toggle::after {
   content: '';
-  width: 18px;
-  height: 18px;
+  width: 27px;
+  height: 27px;
   background: #fff;
   border-radius: 50%;
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
   transition: left 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
 .toggle.on::after {
-  left: 21px;
+  left: 22px;
 }
 
 /* Select pill button */
@@ -103,20 +107,24 @@
 }
 
 .slider {
-  width: 80px;
+  width: 90px;
   height: 4px;
   background: var(--green-100);
   border-radius: 2px;
   appearance: none;
+  -webkit-appearance: none;
   outline: none;
   cursor: pointer;
+  touch-action: pan-x;
 }
 .slider::-webkit-slider-thumb {
   appearance: none;
-  width: 16px;
-  height: 16px;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
   background: var(--green-600);
   border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.18);
 }
 
 .version {

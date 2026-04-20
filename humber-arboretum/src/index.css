@@ -3,6 +3,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :root {
@@ -28,7 +29,14 @@
   --radius-xl:  24px;
 }
 
-html, body, #root {
+html {
+  height: 100%;
+  height: -webkit-fill-available;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body, #root {
   height: 100%;
   width: 100%;
 }
@@ -40,9 +48,11 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior: none;
 }
 
-/* ── App Shell (mobile frame) ── */
+/* ── App Shell (mobile frame on desktop, full-screen on phones) ── */
 .app-shell {
   width: 375px;
   height: 720px;
@@ -58,12 +68,46 @@ body {
   transition: filter 0.18s ease;
 }
 
+/* ── Full-screen on actual phones ── */
+@media (max-width: 480px) {
+  body {
+    align-items: stretch;
+    justify-content: stretch;
+    background: var(--bg-app);
+  }
+  .app-shell {
+    width: 100%;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+  }
+}
+
+/* ── Large phones / phablets (481–768px) ── */
+@media (min-width: 481px) and (max-width: 768px) {
+  .app-shell {
+    width: 100%;
+    max-width: 430px;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    align-self: center;
+  }
+}
+
 /* ── Scrollable content area ── */
 .scroll-area {
   flex: 1;
   overflow-y: auto;
   padding: 0 20px 24px;
+  padding-bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 12px));
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 .scroll-area::-webkit-scrollbar { width: 3px; }
 .scroll-area::-webkit-scrollbar-thumb {
@@ -76,13 +120,15 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 20px 20px 12px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 12px;
   flex-shrink: 0;
 }
 
 .back-btn {
   width: 36px;
   height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--bg-card);
   border: 1px solid var(--border-lt);
   border-radius: var(--radius-sm);
@@ -94,6 +140,8 @@ body {
   color: var(--green-900);
   flex-shrink: 0;
   transition: background 0.15s;
+  touch-action: manipulation;
+  user-select: none;
 }
 .back-btn:hover { background: var(--green-50); }
 
@@ -180,6 +228,7 @@ body {
   display: flex;
   gap: 12px;
   padding: 14px 20px 24px;
+  padding-bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 14px));
   flex-shrink: 0;
 }
 
@@ -197,6 +246,9 @@ body {
   transform-style: preserve-3d;
   transform: perspective(400px) rotateX(0deg) rotateY(0deg);
   box-shadow: 0 4px 0 #a8cdb9, 0 6px 12px rgba(0, 0, 0, 0.08);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .nav-btn:hover {
   transform: perspective(400px) rotateX(-8deg) rotateY(4deg);
