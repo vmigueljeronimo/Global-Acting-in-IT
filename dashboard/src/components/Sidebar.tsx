@@ -5,17 +5,17 @@ const nav = [
   {
     name: "Water",
     to: "/water",
-    icon: (active: boolean) => <Droplets size={18} color={active ? "#2563eb" : "#6b7280"} />,
+    icon: (active: boolean) => <Droplets size={20} color={active ? "#2563eb" : "#6b7280"} />,
   },
   {
     name: "Trees",
     to: "/trees",
-    icon: (active: boolean) => <TreePine size={18} color={active ? "#2563eb" : "#6b7280"} />,
+    icon: (active: boolean) => <TreePine size={20} color={active ? "#2563eb" : "#6b7280"} />,
   },
   {
     name: "Add Data",
     to: "/add-data",
-    icon: (active: boolean) => <PlusCircle size={18} color={active ? "#2563eb" : "#6b7280"} />,
+    icon: (active: boolean) => <PlusCircle size={20} color={active ? "#2563eb" : "#6b7280"} />,
   },
 ];
 
@@ -37,7 +37,7 @@ const Sidebar = () => {
       alignSelf: "flex-start",
       height: "calc(100vh - 58px)",
     }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 12px", marginBottom: 8 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: "#9ca3af", letterSpacing: "0.08em", textTransform: "uppercase", padding: "0 12px", marginBottom: 8 }}>
         Navigation
       </div>
 
@@ -51,15 +51,15 @@ const Sidebar = () => {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 10,
-                padding: "9px 14px",
+                gap: 12,
+                padding: "11px 16px",
                 borderRadius: 9,
                 marginBottom: 2,
                 color: active ? "#2563eb" : "#374151",
                 background: active ? "#eff6ff" : "transparent",
                 textDecoration: "none",
                 fontWeight: active ? 600 : 500,
-                fontSize: 14,
+                fontSize: 15,
                 transition: "all 0.14s",
                 border: active ? "1px solid #dbeafe" : "1px solid transparent",
               }}
