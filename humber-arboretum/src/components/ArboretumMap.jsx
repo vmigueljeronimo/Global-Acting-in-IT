@@ -1,12 +1,32 @@
 // src/components/ArboretumMap.jsx
 import React, { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, ZoomControl, Polygon } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import styles from './ArboretumMap.module.css';
 
 const CENTER   = [43.7274, -79.6061];
 const ZOOM     = 15;
+
+// Approximate boundary of the Humber Arboretum grounds
+const ARB_BOUNDARY = [
+  [43.7315, -79.6115],
+  [43.7330, -79.6085],
+  [43.7318, -79.6035],
+  [43.7288, -79.6008],
+  [43.7255, -79.6008],
+  [43.7228, -79.6032],
+  [43.7218, -79.6072],
+  [43.7232, -79.6110],
+  [43.7268, -79.6128],
+];
+
+// Huge rectangle that covers the entire visible world — used as the outer ring
+// of the "donut" mask so everything outside the arboretum gets the grey overlay
+const WORLD = [[-90, -180], [-90, 180], [90, 180], [90, -180]];
+
+// Restrict panning so users can't wander far from the site
+const MAX_BOUNDS = L.latLngBounds([43.716, -79.619], [43.738, -79.596]);
 
 const POIS = [
   { id: 1, pos: [43.7274, -79.6061], emoji: '🌳', name: 'Humber Arboretum',   desc: 'Main arboretum grounds — 100+ acres of natural heritage' },
@@ -48,12 +68,38 @@ export default function ArboretumMap() {
       <MapContainer
         center={CENTER}
         zoom={ZOOM}
+        minZoom={14}
+        maxZoom={18}
+        maxBounds={MAX_BOUNDS}
+        maxBoundsViscosity={1.0}
         style={{ width: '100%', height: '100%' }}
         zoomControl={false}
         scrollWheelZoom={false}
         attributionControl={true}
       >
         <TileLayer url={tile.url} attribution={tile.attribution} />
+
+        {/* Grey mask — world rectangle with the arboretum cut out as a hole */}
+        <Polygon
+          positions={[WORLD, ARB_BOUNDARY]}
+          pathOptions={{
+            fillColor: '#6b7280',
+            fillOpacity: 0.55,
+            stroke: false,
+          }}
+        />
+
+        {/* Green border tracing the arboretum edge */}
+        <Polygon
+          positions={ARB_BOUNDARY}
+          pathOptions={{
+            fill: false,
+            color: '#1a6b45',
+            weight: 2.5,
+            opacity: 0.85,
+            dashArray: '6 4',
+          }}
+        />
 
         <ZoomControl position="bottomleft" />
 

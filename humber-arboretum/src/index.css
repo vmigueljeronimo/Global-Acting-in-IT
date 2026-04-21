@@ -263,3 +263,61 @@ body {
   cursor: default;
   pointer-events: none;
 }
+
+/* ── Accessibility: Reduce Motion ───────────────────────────── */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* ── Accessibility: High Contrast (colorblind-safe blue palette) */
+html.high-contrast {
+  --green-50:  #e8f0fe;
+  --green-100: #b3c8fd;
+  --green-200: #7aa0fc;
+  --green-400: #2255cc;
+  --green-600: #0040b3;
+  --green-700: #003090;
+  --green-900: #001a5c;
+  --bg-app:    #f5f5f5;
+  --bg-card:   #ffffff;
+  --border:    #888888;
+  --border-lt: #aaaaaa;
+}
+
+/* ── Accessibility: Text Size ───────────────────────────────── */
+:root { --font-scale: 1; }
+html.text-sm { --font-scale: 0.875; }
+html.text-md { --font-scale: 1; }
+html.text-lg { --font-scale: 1.2; }
+
+html.text-sm .card-body,
+html.text-md .card-body,
+html.text-lg .card-body  { font-size: calc(var(--font-scale) * 13px); line-height: 1.7; }
+
+html.text-sm .card-label,
+html.text-md .card-label,
+html.text-lg .card-label { font-size: calc(var(--font-scale) * 11px); }
+
+html.text-sm .card-heading,
+html.text-md .card-heading,
+html.text-lg .card-heading { font-size: calc(var(--font-scale) * 18px); }
+
+html.text-sm .stat-num,
+html.text-md .stat-num,
+html.text-lg .stat-num { font-size: calc(var(--font-scale) * 20px); }
+
+html.text-sm .stat-lbl,
+html.text-md .stat-lbl,
+html.text-lg .stat-lbl { font-size: calc(var(--font-scale) * 11px); }
+
+html.text-sm .tag,
+html.text-md .tag,
+html.text-lg .tag { font-size: calc(var(--font-scale) * 12px); }
+
+html.text-sm .screen-title,
+html.text-md .screen-title,
+html.text-lg .screen-title { font-size: calc(var(--font-scale) * 20px); }

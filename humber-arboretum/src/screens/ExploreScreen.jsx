@@ -1,13 +1,15 @@
 // src/screens/ExploreScreen.jsx
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconChevronLeft } from '../components/Icons';
+import { IconChevronLeft, IconExpand } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
+import ArboretumMap from '../components/ArboretumMap';
 import styles from './ExploreScreen.module.css';
 
 export default function ExploreScreen() {
   const navigate = useNavigate();
   const { strings } = useSettings();
+  const [mapFullscreen, setMapFullscreen] = useState(false);
 
   return (
     <div className={styles.screen}>
@@ -42,10 +44,22 @@ export default function ExploreScreen() {
           </div>
         </div>
 
-        {/* Map placeholder */}
+        {/* Interactive map */}
         <div className="card">
-          <div className="card-label">{strings.exploreLocationLabel}</div>
-          <div className={styles.mapPlaceholder}>{strings.exploreMapPlaceholder}</div>
+          <div className={styles.mapCardHeader}>
+            <div className="card-label">{strings.exploreLocationLabel}</div>
+            <button
+              className={styles.expandBtn}
+              onClick={() => setMapFullscreen(true)}
+              aria-label="Open map fullscreen"
+            >
+              <IconExpand size={16} color="#1a6b45" />
+              <span>Full screen</span>
+            </button>
+          </div>
+          <div className={styles.mapWrap}>
+            {!mapFullscreen && <ArboretumMap />}
+          </div>
         </div>
 
         {/* Trees */}
@@ -92,6 +106,24 @@ export default function ExploreScreen() {
         </div>
 
       </div>
+
+      {/* Fullscreen map overlay */}
+      {mapFullscreen && (
+        <div className={styles.fullscreenOverlay}>
+          <button
+            className={styles.fullscreenBack}
+            onClick={() => setMapFullscreen(false)}
+            aria-label="Close fullscreen map"
+          >
+            <IconChevronLeft size={20} color="#1a3d2b" />
+            <span>Back</span>
+          </button>
+          <div className={styles.fullscreenMap}>
+            <ArboretumMap />
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

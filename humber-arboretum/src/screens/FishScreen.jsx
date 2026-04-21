@@ -9,7 +9,7 @@ import styles from './FishScreen.module.css';
 // ── Main screen ─────────────────────────────────────────────────
 export default function FishScreen() {
   const navigate = useNavigate();
-  const { unit, strings } = useSettings();
+  const { unit, strings, reduceMotion } = useSettings();
   const [species, setSpecies] = useState(fishData);
   const [index,   setIndex]   = useState(0);
   const cardRef = useRef(null);
@@ -164,6 +164,7 @@ export default function FishScreen() {
     const fishShadow = fishShadowRef.current;
     const sun = sunRef.current;
     if (!wrapper || !card || !image) return;
+    if (reduceMotion) return;
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const maxTilt = 7;        // subtle rotation — translation is the star
@@ -241,7 +242,7 @@ export default function FishScreen() {
       window.removeEventListener('deviceorientation', onDeviceOrient, true);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [index, species.length]);
+  }, [index, species.length, reduceMotion]);
 
   return (
     <div className={styles.screen}>

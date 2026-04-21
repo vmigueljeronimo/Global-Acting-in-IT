@@ -31,10 +31,20 @@ export default function SettingsScreen() {
     setNotificationsEnabled,
     offlineMode,
     setOfflineMode,
+    reduceMotion,
+    setReduceMotion,
+    highContrast,
+    setHighContrast,
+    textSize,
+    setTextSize,
     strings,
     languageOptions,
     unitOptions,
   } = useSettings();
+
+  const TEXT_SIZE_OPTIONS = ['sm', 'md', 'lg'];
+  const textSizeLabel = { sm: strings.textSizeSmall, md: strings.textSizeMedium, lg: strings.textSizeLarge };
+  const textSizeIndex = TEXT_SIZE_OPTIONS.indexOf(textSize);
 
   const languageIndex = languageOptions.findIndex(item => item.code === language);
   const unitIndex = unitOptions.findIndex(item => item.code === unit);
@@ -122,6 +132,41 @@ export default function SettingsScreen() {
             }}
           >
             {unitLabel}
+          </button>
+        </div>
+
+        {/* Reduce Motion */}
+        <div className={styles.item}>
+          <div className={styles.itemLeft}>
+            <span className={styles.itemTitle}>{strings.reduceMotionTitle}</span>
+            <span className={styles.itemSub}>{strings.reduceMotionSub}</span>
+          </div>
+          <Toggle value={reduceMotion} onChange={setReduceMotion} />
+        </div>
+
+        {/* High Contrast */}
+        <div className={styles.item}>
+          <div className={styles.itemLeft}>
+            <span className={styles.itemTitle}>{strings.highContrastTitle}</span>
+            <span className={styles.itemSub}>{strings.highContrastSub}</span>
+          </div>
+          <Toggle value={highContrast} onChange={setHighContrast} />
+        </div>
+
+        {/* Text Size */}
+        <div className={styles.item}>
+          <div className={styles.itemLeft}>
+            <span className={styles.itemTitle}>{strings.textSizeTitle}</span>
+            <span className={styles.itemSub}>{strings.textSizeSub}</span>
+          </div>
+          <button
+            className={styles.selectPill}
+            onClick={() => {
+              const next = TEXT_SIZE_OPTIONS[(textSizeIndex + 1) % TEXT_SIZE_OPTIONS.length];
+              setTextSize(next);
+            }}
+          >
+            {textSizeLabel[textSize]}
           </button>
         </div>
 

@@ -32,6 +32,15 @@ const TRANSLATIONS = {
     notificationsSub: 'Alertas de biodiversidade',
     offlineTitle: 'Modo offline',
     offlineSub: 'Guardar dados localmente',
+    reduceMotionTitle: 'Reduzir animações',
+    reduceMotionSub: 'Desativar paralaxe e transições',
+    highContrastTitle: 'Alto contraste',
+    highContrastSub: 'Paleta azul para daltónicos',
+    textSizeTitle: 'Tamanho do texto',
+    textSizeSub: 'Ajustar tamanho da fonte',
+    textSizeSmall: 'Pequeno',
+    textSizeMedium: 'Médio',
+    textSizeLarge: 'Grande',
     unitsTitle: 'Unidades',
     unitsSub: 'Sistema de medidas',
     appVersion: 'Humber Arboretum v0.1.0 — Wireframe',
@@ -141,6 +150,15 @@ const TRANSLATIONS = {
     notificationsSub: 'Biodiversity alerts',
     offlineTitle: 'Offline mode',
     offlineSub: 'Save data locally',
+    reduceMotionTitle: 'Reduce Motion',
+    reduceMotionSub: 'Disable parallax and transitions',
+    highContrastTitle: 'High Contrast',
+    highContrastSub: 'Colorblind-friendly blue palette',
+    textSizeTitle: 'Text Size',
+    textSizeSub: 'Adjust font size',
+    textSizeSmall: 'Small',
+    textSizeMedium: 'Medium',
+    textSizeLarge: 'Large',
     unitsTitle: 'Units',
     unitsSub: 'Measurement system',
     appVersion: 'Humber Arboretum v0.1.0 — Wireframe',
@@ -250,6 +268,15 @@ const TRANSLATIONS = {
     notificationsSub: 'Alertes sur la biodiversité',
     offlineTitle: 'Mode hors ligne',
     offlineSub: 'Enregistrer les données localement',
+    reduceMotionTitle: 'Réduire les animations',
+    reduceMotionSub: 'Désactiver le parallaxe et les transitions',
+    highContrastTitle: 'Contraste élevé',
+    highContrastSub: 'Palette bleue pour daltoniens',
+    textSizeTitle: 'Taille du texte',
+    textSizeSub: 'Ajuster la taille de la police',
+    textSizeSmall: 'Petit',
+    textSizeMedium: 'Moyen',
+    textSizeLarge: 'Grand',
     unitsTitle: 'Unités',
     unitsSub: 'Système de mesures',
     appVersion: 'Humber Arboretum v0.1.0 — Wireframe',
@@ -359,6 +386,15 @@ const TRANSLATIONS = {
     notificationsSub: 'Alertas de biodiversidad',
     offlineTitle: 'Modo sin conexión',
     offlineSub: 'Guardar datos localmente',
+    reduceMotionTitle: 'Reducir animaciones',
+    reduceMotionSub: 'Desactivar paralaje y transiciones',
+    highContrastTitle: 'Alto contraste',
+    highContrastSub: 'Paleta azul para daltónicos',
+    textSizeTitle: 'Tamaño del texto',
+    textSizeSub: 'Ajustar el tamaño de fuente',
+    textSizeSmall: 'Pequeño',
+    textSizeMedium: 'Medio',
+    textSizeLarge: 'Grande',
     unitsTitle: 'Unidades',
     unitsSub: 'Sistema de medidas',
     appVersion: 'Humber Arboretum v0.1.0 — Wireframe',
@@ -456,6 +492,9 @@ const TRANSLATIONS = {
 const SettingsContext = createContext(null);
 
 function loadInitialSettings() {
+  const osReduceMotion = typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
   if (typeof window === 'undefined') {
     return {
       brightness: 70,
@@ -463,6 +502,9 @@ function loadInitialSettings() {
       unit: 'metric',
       notificationsEnabled: true,
       offlineMode: false,
+      reduceMotion: false,
+      highContrast: false,
+      textSize: 'md',
     };
   }
 
@@ -475,6 +517,9 @@ function loadInitialSettings() {
       unit: stored?.unit ?? 'metric',
       notificationsEnabled: stored?.notificationsEnabled ?? true,
       offlineMode: stored?.offlineMode ?? false,
+      reduceMotion: stored?.reduceMotion ?? osReduceMotion,
+      highContrast: stored?.highContrast ?? false,
+      textSize: stored?.textSize ?? 'md',
     };
   } catch (error) {
     console.error('Failed to load settings from localStorage', error);
@@ -484,6 +529,9 @@ function loadInitialSettings() {
       unit: 'metric',
       notificationsEnabled: true,
       offlineMode: false,
+      reduceMotion: osReduceMotion,
+      highContrast: false,
+      textSize: 'md',
     };
   }
 }
@@ -494,21 +542,37 @@ export function SettingsProvider({ children }) {
   const [unit, setUnit] = useState(() => loadInitialSettings().unit);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => loadInitialSettings().notificationsEnabled);
   const [offlineMode, setOfflineMode] = useState(() => loadInitialSettings().offlineMode);
+  const [reduceMotion, setReduceMotion] = useState(() => loadInitialSettings().reduceMotion);
+  const [highContrast, setHighContrast] = useState(() => loadInitialSettings().highContrast);
+  const [textSize, setTextSize] = useState(() => loadInitialSettings().textSize);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--app-brightness', `${brightness / 100}`);
   }, [brightness]);
 
   useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', reduceMotion);
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('high-contrast', highContrast);
+  }, [highContrast]);
+
+  useEffect(() => {
+    document.documentElement.classList.remove('text-sm', 'text-md', 'text-lg');
+    document.documentElement.classList.add(`text-${textSize}`);
+  }, [textSize]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ brightness, language, unit, notificationsEnabled, offlineMode })
+        JSON.stringify({ brightness, language, unit, notificationsEnabled, offlineMode, reduceMotion, highContrast, textSize })
       );
     } catch (error) {
       console.error('Failed to save settings to localStorage', error);
     }
-  }, [brightness, language, unit, notificationsEnabled, offlineMode]);
+  }, [brightness, language, unit, notificationsEnabled, offlineMode, reduceMotion, highContrast, textSize]);
 
   const strings = useMemo(() => TRANSLATIONS[language] || TRANSLATIONS.en, [language]);
 
@@ -526,11 +590,17 @@ export function SettingsProvider({ children }) {
       setNotificationsEnabled,
       offlineMode,
       setOfflineMode,
+      reduceMotion,
+      setReduceMotion,
+      highContrast,
+      setHighContrast,
+      textSize,
+      setTextSize,
       strings,
       languageOptions: LANGUAGE_OPTIONS,
       unitOptions: UNIT_OPTIONS,
     }),
-    [brightness, language, unit, notificationsEnabled, offlineMode, strings]
+    [brightness, language, unit, notificationsEnabled, offlineMode, reduceMotion, highContrast, textSize, strings]
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
