@@ -9,8 +9,8 @@ namespace Lab.Model;
 public class SpeciesLocation
 {
     // Foreign Key pointing to a Fish or Tree species.
-    [MaxLength(50)] public string SpeciesID { get; set; } = string.Empty;
+    public int SpeciesID { get; set; }
     
     // Foreign Key pointing to a Landscape Element.
-    [MaxLength(50)] public string ElementID { get; set; } = string.Empty;
+    public int ElementID { get; set; }
 }

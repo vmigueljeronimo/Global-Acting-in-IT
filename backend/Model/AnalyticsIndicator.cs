@@ -9,15 +9,17 @@ namespace Lab.Model;
 public class AnalyticsIndicator
 {
     // Primary Key for the table.
-    [Key] public int IndicatorID { get; set; }
+    [Key] 
+    public int IndicatorID { get; set; }
     
     // Foreign Key connecting this reading to the sensor that generated it.
-    [MaxLength(50)] public string SensorID { get; set; } = string.Empty;
+    public int SensorID { get; set; }
 
     // The actual recorded value and when it was taken.
     public float Value { get; set; }
     public DateTime Timestamp { get; set; }
     
     // The category of data (e.g., 'Temperature'). Limited to 50 characters.
-    [MaxLength(50)] public string KPICategory { get; set; } = string.Empty;
+    [MaxLength(50)] 
+    public string KPICategory { get; set; } = string.Empty;
 }

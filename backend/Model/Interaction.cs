@@ -8,13 +8,15 @@ namespace Lab.Model;
 public class Interaction
 {
     // [Key] marks this as the Primary Key for the database table.
-    [Key] public int InteractionID { get; set; }
+    [Key]
+    public int InteractionID { get; set; }
     
     // [MaxLength(50)] restricts the database column size to 50 characters.
     // '= string.Empty;' prevents null reference errors in C#.
-    [MaxLength(50)] public string Timestamp { get; set; } = string.Empty;
-    [MaxLength(50)] public string DeviceType { get; set; } = string.Empty;
+    public DateTime Timestamp { get; set; }
+    [MaxLength(50)]
+    public string DeviceType { get; set; } = string.Empty;
 
     // Foreign Key connecting this interaction to a Landscape Element.
-    [MaxLength(50)] public string ElementID { get; set; } = string.Empty;
+    public int ElementID { get; set; }
 }
