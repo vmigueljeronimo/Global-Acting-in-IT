@@ -1,13 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Droplets, Activity, Thermometer, Eye, AlertTriangle } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
-import iconUrl from 'leaflet/dist/images/marker-icon.png';
-import iconShadowUrl from 'leaflet/dist/images/marker-shadow.png';
-
-L.Marker.prototype.options.icon = L.icon({ iconUrl, shadowUrl: iconShadowUrl });
+const waterIcon = L.divIcon({
+  className: '',
+  html: `<div style="width:36px;height:36px;background:#dbeafe;border-radius:50%;border:2.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2z"/>
+    </svg>
+  </div>`,
+  iconSize: [36, 36],
+  iconAnchor: [18, 18],
+  popupAnchor: [0, -22],
+});
 
 // pH deviation from ideal (7.0) mapped to 0–1 intensity
 function phToIntensity(ph: number): number {
@@ -93,12 +101,8 @@ const arboretumBoundary: [number, number][] = [
   [43.7213343, -79.6084485],
   [43.7213707, -79.6081402],
   [43.7213116, -79.6077817],
-  [43.7211525, -79.6075489],
-  [43.7201317, -79.6069754],
-  [43.7198545, -79.6055234],
-  [43.7205024, -79.6038173],
-  [43.7207349, -79.6035293],
-  [43.7211237, -79.6034235],
+  [43.7214500, -79.6075489],
+  [43.7214500, -79.6034235],
   [43.7216412, -79.603523],
   [43.7218503, -79.6035367],
   [43.722038,  -79.603503],
@@ -219,17 +223,39 @@ function ResetViewButton() {
   );
 }
 
-function HeatmapLayer() {
+const gradientPresets = [
+  {
+    id: 'classic',
+    label: 'Classic',
+    gradient: { 0.0: "#16a34a", 0.5: "#fbbf24", 1.0: "#dc2626" },
+    css: "linear-gradient(to right, #16a34a, #fbbf24, #dc2626)",
+  },
+  {
+    id: 'colorblind',
+    label: 'Colorblind',
+    gradient: { 0.0: "#fde725", 0.5: "#31688e", 1.0: "#440154" },
+    css: "linear-gradient(to right, #fde725, #31688e, #440154)",
+  },
+  {
+    id: 'contrast',
+    label: 'High Contrast',
+    gradient: { 0.0: "#000000", 0.5: "#ff6600", 1.0: "#ffffff" },
+    css: "linear-gradient(to right, #000000, #ff6600, #ffffff)",
+  },
+];
+
+function HeatmapLayer({ gradient, dark }: { gradient: Record<number, string>; dark: boolean }) {
   const map = useMap();
   useEffect(() => {
     const heat = (L as any).heatLayer(heatPoints, {
-      radius: 40,
-      blur: 30,
+      radius: 60,
+      blur: 40,
       maxZoom: 18,
-      gradient: { 0.0: "#1d4ed8", 0.5: "#fbbf24", 1.0: "#ea580c" },
+      minOpacity: dark ? 0.75 : 0.5,
+      gradient,
     }).addTo(map);
     return () => { map.removeLayer(heat); };
-  }, [map]);
+  }, [map, gradient, dark]);
   return null;
 }
 
@@ -304,57 +330,144 @@ interface MetricCardProps {
   value: string | number;
   sub: string;
   warn?: boolean;
+  dark?: boolean;
 }
-function MetricCard({ icon, label, value, sub, warn }: MetricCardProps) {
+function MetricCard({ icon, label, value, sub, warn, dark }: MetricCardProps) {
   return (
     <div style={{
-      background: "#fff", borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
+      background: dark ? "#1f2937" : "#fff",
+      borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
       padding: "20px 24px", flex: "1 1 0", minWidth: 130,
-      border: warn ? "1.5px solid #ef4444" : "1px solid #f0f0f0"
+      border: warn ? "1.5px solid #ef4444" : `1px solid ${dark ? "#374151" : "#f0f0f0"}`,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <span style={{ fontSize: 13, color: "#6b7280", fontWeight: 500 }}>{label}</span>
+        <span style={{ fontSize: 13, color: dark ? "#9ca3af" : "#6b7280", fontWeight: 500 }}>{label}</span>
         {icon}
       </div>
-      <div style={{ fontSize: 28, fontWeight: 700, color: "#111", marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 13, color: warn ? "#b91c1c" : "#6b7280", fontWeight: warn ? 600 : 400 }}>{sub}</div>
+      <div style={{ fontSize: 28, fontWeight: 700, color: dark ? "#f9fafb" : "#111", marginBottom: 4 }}>{value}</div>
+      <div style={{ fontSize: 13, color: warn ? "#f87171" : (dark ? "#9ca3af" : "#6b7280"), fontWeight: warn ? 600 : 400 }}>{sub}</div>
     </div>
   );
 }
 
 // ---------- Main Component ----------
 const Water: React.FC = () => {
+  const { dark } = useTheme();
+  const card = dark ? "#1f2937" : "#fff";
+  const cardBorder = dark ? "#374151" : "#f0f0f0";
+  const pageBg = dark ? "#111827" : "#f5f6fa";
+  const textPrimary = dark ? "#f9fafb" : "#111";
+  const textSecondary = dark ? "#9ca3af" : "#6b7280";
   const [selectedPond] = useState("Central Pond");
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [sortCol, setSortCol] = useState<'name' | 'ph' | 'oxygen' | 'temp' | 'turbidity' | null>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [selectedPresetId, setSelectedPresetId] = useState('classic');
+  const [editableColors, setEditableColors] = useState<Record<string, { low: string; mid: string; high: string }>>({
+    colorblind: { low: "#fde725", mid: "#31688e", high: "#440154" },
+    contrast:   { low: "#000000", mid: "#ff6600", high: "#ffffff" },
+  });
+
+  const currentPreset = gradientPresets.find(p => p.id === selectedPresetId)!;
+  const isEditable = selectedPresetId !== 'classic';
+  const colors = isEditable ? editableColors[selectedPresetId] : null;
+  const activeGradient = isEditable && colors
+    ? { 0.0: colors.low, 0.5: colors.mid, 1.0: colors.high }
+    : currentPreset.gradient;
+  const activeCss = isEditable && colors
+    ? `linear-gradient(to right, ${colors.low}, ${colors.mid}, ${colors.high})`
+    : currentPreset.css;
+
+  const isModified = isEditable && colors && (
+    colors.low !== currentPreset.gradient[0.0] ||
+    colors.mid !== currentPreset.gradient[0.5] ||
+    colors.high !== currentPreset.gradient[1.0]
+  );
+
+  const handlePresetClick = (preset: typeof gradientPresets[0]) => {
+    setSelectedPresetId(preset.id);
+  };
+
+  const handleColorChange = (stop: 'low' | 'mid' | 'high', value: string) => {
+    setEditableColors(prev => ({
+      ...prev,
+      [selectedPresetId]: { ...prev[selectedPresetId], [stop]: value },
+    }));
+  };
+
+  const handleReset = () => {
+    setEditableColors(prev => ({
+      ...prev,
+      [selectedPresetId]: {
+        low:  currentPreset.gradient[0.0],
+        mid:  currentPreset.gradient[0.5],
+        high: currentPreset.gradient[1.0],
+      },
+    }));
+  };
+
+
+  const handleSort = (col: typeof sortCol) => {
+    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortCol(col); setSortDir('asc'); }
+  };
+
+  const sortedPonds = [...ponds].sort((a, b) => {
+    if (!sortCol) return 0;
+    const av = a[sortCol], bv = b[sortCol];
+    if (av < bv) return sortDir === 'asc' ? -1 : 1;
+    if (av > bv) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
 
   return (
-    <div style={{ padding: "28px 28px 48px", background: "#f5f6fa", minHeight: "100vh" }}>
+    <div style={{ padding: "28px 28px 48px", background: pageBg, minHeight: "100vh" }}>
 
       {/* Map */}
       <div style={{
-        background: "#fff", borderRadius: 16,
+        background: card, borderRadius: 16,
         boxShadow: "0 4px 24px rgba(0,0,0,0.04)",
         padding: 18, marginBottom: 26,
+        border: `1px solid ${cardBorder}`,
       }}>
+        {/* Map header */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+          <button
+            onClick={() => setShowHeatmap(h => !h)}
+            style={{
+              display: "flex", alignItems: "center", gap: 7,
+              padding: "8px 16px", borderRadius: 10, cursor: "pointer",
+              border: `1.5px solid ${showHeatmap ? "#ef4444" : (dark ? "#4b5563" : "#e5e7eb")}`,
+              background: showHeatmap ? "#b91c1c" : (dark ? "#374151" : "#fff"),
+              color: showHeatmap ? "#fff" : (dark ? "#9ca3af" : "#6b7280"),
+              fontSize: 13, fontWeight: 600, transition: "all 0.15s",
+            }}
+          >
+            <Droplets size={15} />
+            Heatmap
+          </button>
+        </div>
+        <style>{`.leaflet-tile-pane { filter: brightness(1.1) saturate(0.85) contrast(0.88); }`}</style>
         <MapContainer center={mapCenter} zoom={15}
           style={{ width: "100%", height: "500px", borderRadius: "14px" }}>
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Wikimedia'
+            url="https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}{r}.png"
           />
-          <HeatmapLayer />
+          {showHeatmap && <HeatmapLayer gradient={activeGradient} dark={dark} />}
           <ResetViewButton />
           <Polygon
             positions={arboretumBoundary}
             pathOptions={{
-              color: "#1d4ed8",
+              color: "#16a34a",
               weight: 2,
               dashArray: "6 4",
-              fillColor: "#1d4ed8",
-              fillOpacity: 0.04,
+              fillColor: "#22c55e",
+              fillOpacity: 0.15,
             }}
           />
           {ponds.map((pond, idx) => (
-            <Marker key={idx} position={pond.pos}>
+            <Marker key={idx} position={pond.pos} icon={waterIcon}>
               <Popup minWidth={200}>
                 <div style={{ fontSize: 13, lineHeight: 1.6 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{pond.name}</div>
@@ -377,47 +490,104 @@ const Water: React.FC = () => {
           ))}
         </MapContainer>
 
-        {/* Legend */}
-        <div style={{ marginTop: 16, display: "inline-block" }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#6b7280", marginBottom: 6, letterSpacing: "0.05em", textTransform: "uppercase" }}>
-            pH Level
+        {/* Legend + Palette Selector */}
+        {showHeatmap && <div style={{
+          marginTop: 16, background: dark ? "#374151" : "#fff", borderRadius: 12,
+          padding: "18px 22px", boxShadow: "0 1px 8px rgba(0,0,0,0.06)", border: `1px solid ${cardBorder}`,
+        }}>
+          {/* Preset pills — right aligned */}
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginBottom: 16 }}>
+            <div style={{ display: "flex", gap: 5 }}>
+              {gradientPresets.map(preset => (
+                <button key={preset.id} onClick={() => handlePresetClick(preset)} title={preset.label} style={{
+                  display: "flex", alignItems: "center",
+                  padding: "6px 14px", borderRadius: 20, cursor: "pointer",
+                  border: `1.5px solid ${selectedPresetId === preset.id ? "#2563eb" : "#e5e7eb"}`,
+                  background: selectedPresetId === preset.id ? "#eff6ff" : "#fff",
+                  boxShadow: selectedPresetId === preset.id ? "0 1px 4px rgba(37,99,235,0.12)" : "none",
+                  transition: "all 0.15s",
+                }}>
+                  <div style={{ width: 32, height: 9, borderRadius: 4, background: preset.css }} />
+                </button>
+              ))}
+            </div>
+            {isModified && (
+              <button onClick={handleReset} style={{
+                padding: "4px 10px", borderRadius: 6, cursor: "pointer",
+                border: "1px solid #e5e7eb", background: "#fff",
+                color: "#9ca3af", fontSize: 11, fontWeight: 500,
+              }}>
+                Reset
+              </button>
+            )}
           </div>
-          <div style={{
-            width: 240, height: 12, borderRadius: 6,
-            background: "linear-gradient(to right, #1d4ed8, #fbbf24, #ea580c)",
-            marginBottom: 6,
-            boxShadow: "0 1px 4px rgba(0,0,0,0.1)"
-          }} />
-          <div style={{ display: "flex", justifyContent: "space-between", width: 240, fontSize: 11, color: "#6b7280" }}>
-            <span>Optimal</span>
-            <span>Moderate</span>
-            <span>Critical</span>
+
+          {/* Gradient bar — circles only in custom mode */}
+          <div style={{ position: "relative", margin: "0 11px 10px" }}>
+            <div style={{ height: 14, borderRadius: 7, background: activeCss, boxShadow: "0 1px 6px rgba(0,0,0,0.1)" }} />
+            {isEditable && colors && ([
+              { key: "low"  as const, pos: "0%",   offset: 0 },
+              { key: "mid"  as const, pos: "50%",  offset: -11 },
+              { key: "high" as const, pos: "100%", offset: -22 },
+            ]).map(({ key, pos, offset }) => (
+              <label key={key} title="Click to change color" style={{
+                position: "absolute", top: "50%", left: pos,
+                marginLeft: offset, transform: "translateY(-50%)",
+                width: 22, height: 22, borderRadius: "50%",
+                background: colors![key],
+                border: "3px solid #fff",
+                boxShadow: "0 0 0 1.5px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.15)",
+                cursor: "pointer", overflow: "hidden", zIndex: 1,
+              }}>
+                <input type="color" value={colors![key]} onChange={e => handleColorChange(key, e.target.value)}
+                  style={{ position: "absolute", top: -6, left: -6, width: "calc(100% + 12px)", height: "calc(100% + 12px)", opacity: 0, cursor: "pointer", border: "none", padding: 0 }} />
+              </label>
+            ))}
           </div>
-        </div>
+
+          {/* Labels — absolutely positioned to match circle centers */}
+          <div style={{ position: "relative", height: 34, margin: "8px 11px 0" }}>
+            <div style={{ position: "absolute", left: "0%", transform: "translateX(0)", textAlign: "left" }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>Optimal</div>
+              <div style={{ fontSize: 11, color: "#9ca3af" }}>pH 6.5–8.5</div>
+            </div>
+            <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", textAlign: "center" }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>Moderate</div>
+              <div style={{ fontSize: 11, color: "#9ca3af" }}>Slight deviation</div>
+            </div>
+            <div style={{ position: "absolute", left: "100%", transform: "translateX(-100%)", textAlign: "right" }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>Critical</div>
+              <div style={{ fontSize: 11, color: "#9ca3af" }}>pH &lt;5.5 or &gt;9.0</div>
+            </div>
+          </div>
+        </div>}
       </div>
 
       {/* Alert Banner */}
       <div style={{
-        background: "#fef2f2", border: "1px solid #fecaca",
+        background: dark ? "#450a0a" : "#fef2f2",
+        border: `1px solid ${dark ? "#7f1d1d" : "#fecaca"}`,
         borderRadius: 12, padding: "14px 18px", marginBottom: 20,
         display: "flex", alignItems: "flex-start", gap: 12
       }}>
-        <AlertTriangle size={18} color="#b91c1c" style={{ marginTop: 2, flexShrink: 0 }} />
+        <AlertTriangle size={18} color={dark ? "#f87171" : "#b91c1c"} style={{ marginTop: 2, flexShrink: 0 }} />
         <div>
-          <span style={{ fontWeight: 700, color: "#b91c1c" }}>{selectedPond}: </span>
-          <span style={{ color: "#b91c1c", fontSize: 14 }}>{sensorData.alert}</span>
+          <span style={{ fontWeight: 700, color: dark ? "#f87171" : "#b91c1c" }}>{selectedPond}: </span>
+          <span style={{ color: dark ? "#fca5a5" : "#b91c1c", fontSize: 14 }}>{sensorData.alert}</span>
         </div>
       </div>
 
       {/* Metric Cards */}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
         <MetricCard
+          dark={dark}
           label="pH Level"
           value={sensorData.ph.value}
           sub={sensorData.ph.label}
           icon={<Droplets size={22} color="#60a5fa" />}
         />
         <MetricCard
+          dark={dark}
           label="Dissolved O₂"
           value={sensorData.do2.value}
           sub={sensorData.do2.label}
@@ -425,12 +595,14 @@ const Water: React.FC = () => {
           icon={<Activity size={22} color="#f97316" />}
         />
         <MetricCard
+          dark={dark}
           label="Temperature"
           value={sensorData.temp.value}
           sub={sensorData.temp.label}
           icon={<Thermometer size={22} color="#22c55e" />}
         />
         <MetricCard
+          dark={dark}
           label="Turbidity"
           value={sensorData.turbidity.value}
           sub={sensorData.turbidity.label}
@@ -440,26 +612,63 @@ const Water: React.FC = () => {
 
       {/* Trend Chart */}
       <div style={{
-        background: "#fff", borderRadius: 16,
+        background: card, borderRadius: 16,
         boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
-        padding: "20px 24px"
+        padding: "20px 24px", border: `1px solid ${cardBorder}`,
       }}>
-        <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: "#111" }}>
+        <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: textPrimary }}>
           Water Quality Trend (Last 24h)
         </div>
         <TrendChart />
       </div>
 
       {/* Pond List */}
-      <div style={{
-        background: "#fff", borderRadius: 10, padding: "14px 20px",
-        fontWeight: 500, marginTop: 16, fontSize: 15,
-        boxShadow: "0 2px 8px rgba(0,0,0,0.04)", border: "1px solid #f0f0f0"
-      }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Droplets size={16} color="#60a5fa" />
-          Monitored Ponds: {ponds.map(p => p.name).join(", ")}
-        </span>
+      <div style={{ background: card, borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.04)", overflow: "hidden", marginTop: 24, border: `1px solid ${cardBorder}` }}>
+        <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, fontWeight: 600, color: textPrimary }}>
+          All Ponds
+        </div>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+          <thead>
+            <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
+              {([["Name","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Turbidity","turbidity"]] as [string, typeof sortCol][]).map(([label, col]) => (
+                <th key={label} onClick={() => handleSort(col)} style={{
+                  padding: "10px 16px", textAlign: "left", fontWeight: 600, fontSize: 12,
+                  color: sortCol === col ? "#374151" : "#6b7280", cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
+                }}>
+                  {label}
+                  <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
+                    {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sortedPonds.map((pond, i) => {
+              const phOk = pond.ph >= 6.5 && pond.ph <= 8.5;
+              const o2Ok = pond.oxygen >= 5;
+              return (
+                <tr key={pond.name} style={{ background: i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa") }}>
+                  <td style={{ padding: "11px 16px", fontWeight: 600, color: textPrimary }}>{pond.name}</td>
+                  <td style={{ padding: "11px 16px" }}>
+                    <span style={{ padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                      background: phOk ? "#f0fdf4" : "#fef2f2", color: phOk ? "#16a34a" : "#ef4444" }}>
+                      {pond.ph}
+                    </span>
+                  </td>
+                  <td style={{ padding: "11px 16px" }}>
+                    <span style={{ padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                      background: o2Ok ? "#f0fdf4" : "#fef2f2", color: o2Ok ? "#16a34a" : "#ef4444" }}>
+                      {pond.oxygen} mg/L
+                    </span>
+                  </td>
+                  <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp}°C</td>
+                  <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity} NTU</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );

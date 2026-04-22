@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
+import { useTheme } from '../context/ThemeContext';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { TreePine, CheckCircle, AlertTriangle, AlertCircle } from 'lucide-react';
@@ -102,12 +103,8 @@ const arboretumBoundary: [number, number][] = [
   [43.7213343, -79.6084485],
   [43.7213707, -79.6081402],
   [43.7213116, -79.6077817],
-  [43.7211525, -79.6075489],
-  [43.7201317, -79.6069754],
-  [43.7198545, -79.6055234],
-  [43.7205024, -79.6038173],
-  [43.7207349, -79.6035293],
-  [43.7211237, -79.6034235],
+  [43.7214500, -79.6075489],
+  [43.7214500, -79.6034235],
   [43.7216412, -79.603523],
   [43.7218503, -79.6035367],
   [43.722038,  -79.603503],
@@ -206,17 +203,18 @@ const arboretumBoundary: [number, number][] = [
   [43.7325627, -79.625745],
 ];
 
-const shapeIcon: Record<string, string> = {
-  healthy: (c: string) => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="8" fill="${c}" stroke="#fff" stroke-width="1.5"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  attention: (c: string) => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="9,1 17,17 1,17" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><line x1="9" y1="7" x2="9" y2="11" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="14" r="1" fill="#fff"/></svg>`,
-  critical: (c: string) => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="16" height="16" rx="3" fill="${c}" stroke="#fff" stroke-width="1.5"/><line x1="5.5" y1="5.5" x2="12.5" y2="12.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><line x1="12.5" y1="5.5" x2="5.5" y2="12.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+const shapeIcon: Record<string, (c: string) => string> = {
+  healthy:   (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="13" r="12" fill="${c}" stroke="#fff" stroke-width="2.5"/><polyline points="7,13 11,17 19,9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  attention: (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,1 24,7 24,19 13,25 2,19 2,7" fill="${c}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><line x1="13" y1="9" x2="13" y2="15" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="13" cy="18" r="1.5" fill="#fff"/></svg>`,
+  critical:  (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,2 25,24 1,24" fill="${c}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><line x1="10" y1="14" x2="16" y2="21" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line x1="16" y1="14" x2="10" y2="21" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`,
 };
 
 const makeIcon = (status: string, color: string) => L.divIcon({
   className: "",
-  html: (shapeIcon[status] as unknown as (c: string) => string)(color),
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
+  html: `<div style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35))">${shapeIcon[status](color)}</div>`,
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  popupAnchor: [0, -15],
 });
 
 const statusColor: Record<string, string> = {
@@ -269,35 +267,107 @@ function getSummary(trees: Tree[]) {
 
 // ---------- Component ----------
 const Trees: React.FC = () => {
+  const { dark } = useTheme();
+  const card = dark ? "#1f2937" : "#fff";
+  const cardBorder = dark ? "#374151" : "#f0f0f0";
+  const pageBg = dark ? "#111827" : "#f5f6fa";
+  const textPrimary = dark ? "#f9fafb" : "#111";
+  const textSecondary = dark ? "#9ca3af" : "#6b7280";
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'healthy' | 'attention' | 'critical'>('all');
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [sortCol, setSortCol] = useState<keyof Tree | null>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const statusOrder = { healthy: 0, attention: 1, critical: 2 };
+
+  const handleSort = (col: keyof Tree) => {
+    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortCol(col); setSortDir('asc'); }
+  };
+
+  const filteredTrees = trees
+    .filter(tree => {
+      const matchesStatus = statusFilter === 'all' || tree.status === statusFilter;
+      const q = search.toLowerCase();
+      const matchesSearch = !q ||
+        tree.name.toLowerCase().includes(q) ||
+        tree.species.toLowerCase().includes(q) ||
+        tree.status.toLowerCase().includes(q) ||
+        tree.lastCheck.includes(q) ||
+        String(tree.height).includes(q) ||
+        String(tree.age).includes(q);
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => {
+      if (!sortCol) return 0;
+      let av: string | number = sortCol === 'status' ? statusOrder[a.status] : a[sortCol] as string | number;
+      let bv: string | number = sortCol === 'status' ? statusOrder[b.status] : b[sortCol] as string | number;
+      if (av < bv) return sortDir === 'asc' ? -1 : 1;
+      if (av > bv) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+  const [visibleStatuses, setVisibleStatuses] = useState<Set<string>>(new Set(['healthy', 'attention', 'critical']));
+
+  const toggleStatus = (s: string) => {
+    setVisibleStatuses(prev => {
+      const next = new Set(prev);
+      next.has(s) ? next.delete(s) : next.add(s);
+      return next;
+    });
+  };
+
   const summary = getSummary(trees);
 
   return (
-    <div style={{ padding: "28px 28px 48px", background: "#f5f6fa", minHeight: "100vh" }}>
+    <div style={{ padding: "28px 28px 48px", background: pageBg, minHeight: "100vh" }}>
 
       {/* Map */}
       <div style={{
-        background: "#fff", borderRadius: 16,
+        background: card, borderRadius: 16,
         boxShadow: "0 4px 24px rgba(0,0,0,0.04)",
         padding: 18, marginBottom: 24,
+        border: `1px solid ${cardBorder}`,
       }}>
+        {/* Map header with toggles */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+          {(["healthy", "attention", "critical"] as const).map(s => (
+            <button key={s} onClick={() => toggleStatus(s)} style={{
+              display: "flex", alignItems: "center", gap: 7, fontSize: 13,
+              padding: "6px 13px", borderRadius: 10, cursor: "pointer",
+              border: `1px solid ${visibleStatuses.has(s) ? statusColor[s] + "55" : (dark ? "#374151" : "#e5e7eb")}`,
+              background: visibleStatuses.has(s)
+                ? (dark ? ({ healthy: "#0a1f12", attention: "#1c0f04", critical: "#180404" }[s]) : statusBg[s])
+                : (dark ? "#1f2937" : "#fff"),
+              color: visibleStatuses.has(s) ? (dark ? ({ healthy: "#4ade80", attention: "#fb923c", critical: "#f87171" }[s]) : statusText[s]) : (dark ? "#6b7280" : "#6b7280"),
+              fontWeight: 600, transition: "all 0.15s",
+            }}>
+              <span style={{ transform: "scale(0.82)", transformOrigin: "center", display: "inline-flex", opacity: visibleStatuses.has(s) ? 1 : 0.4 }} dangerouslySetInnerHTML={{ __html: `<div style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.25))">${shapeIcon[s](statusColor[s])}</div>` }} />
+              <span style={{ textTransform: "capitalize" }}>{s}</span>
+              <span style={{ fontSize: 11, opacity: 0.6 }}>({summary[s as keyof typeof summary]})</span>
+            </button>
+          ))}
+        </div>
+        <style>{`.leaflet-tile-pane { filter: brightness(1.1) saturate(0.85) contrast(0.88); }`}</style>
         <MapContainer center={mapCenter} zoom={15}
           style={{ width: "100%", height: "500px", borderRadius: "14px" }}>
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Wikimedia'
+            url="https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}{r}.png"
           />
           <ResetViewButton />
           <Polygon
             positions={arboretumBoundary}
             pathOptions={{
-              color: "#1d4ed8",
+              color: "#16a34a",
               weight: 2,
               dashArray: "6 4",
-              fillColor: "#1d4ed8",
-              fillOpacity: 0.04,
+              fillColor: "#22c55e",
+              fillOpacity: 0.15,
             }}
           />
-          {trees.map(tree => (
+          {trees.filter(t => visibleStatuses.has(t.status)).map(tree => (
             <Marker key={tree.id} position={tree.pos} icon={makeIcon(tree.status, statusColor[tree.status])}>
               <Popup>
                 <div style={{ fontSize: 13, minWidth: 140 }}>
@@ -318,34 +388,25 @@ const Trees: React.FC = () => {
           ))}
         </MapContainer>
 
-        {/* Legend */}
-        <div style={{ display: "flex", gap: 18, marginTop: 14, flexWrap: "wrap" }}>
-          {(["healthy", "attention", "critical"] as const).map(s => (
-            <div key={s} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-              <span dangerouslySetInnerHTML={{ __html: (shapeIcon[s] as unknown as (c: string) => string)(statusColor[s]) }} />
-              <span style={{ color: "#555", textTransform: "capitalize" }}>{s}</span>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* Summary Stats */}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
         {[
-          { label: "Total Trees",      value: summary.total,     color: "#3b82f6", bg: "#eff6ff", icon: <TreePine size={22} color="#3b82f6" /> },
-          { label: "Healthy",          value: summary.healthy,   color: "#22c55e", bg: "#f0fdf4", icon: <CheckCircle size={22} color="#22c55e" /> },
-          { label: "Needs Attention",  value: summary.attention, color: "#f97316", bg: "#fff7ed", icon: <AlertTriangle size={22} color="#f97316" /> },
-          { label: "Critical",         value: summary.critical,  color: "#ef4444", bg: "#fef2f2", icon: <AlertCircle size={22} color="#ef4444" /> },
+          { label: "Total Trees",      value: summary.total,     color: "#3b82f6", bg: "#eff6ff", darkBg: "#1e3a5f", icon: <TreePine size={22} color="#3b82f6" /> },
+          { label: "Healthy",          value: summary.healthy,   color: "#22c55e", bg: "#f0fdf4", darkBg: "#14532d", icon: <CheckCircle size={22} color="#22c55e" /> },
+          { label: "Needs Attention",  value: summary.attention, color: "#f97316", bg: "#fff7ed", darkBg: "#431407", icon: <AlertTriangle size={22} color="#f97316" /> },
+          { label: "Critical",         value: summary.critical,  color: "#ef4444", bg: "#fef2f2", darkBg: "#450a0a", icon: <AlertCircle size={22} color="#ef4444" /> },
         ].map(stat => (
           <div key={stat.label} style={{
-            background: stat.bg, borderRadius: 14, flex: "1 1 0", minWidth: 120,
+            background: dark ? stat.darkBg : stat.bg, borderRadius: 14, flex: "1 1 0", minWidth: 120,
             padding: "16px 20px", display: "flex", alignItems: "center", gap: 14,
-            border: `1.5px solid ${stat.color}22`
+            border: `1.5px solid ${stat.color}${dark ? "55" : "22"}`
           }}>
             {stat.icon}
             <div>
               <div style={{ fontSize: 26, fontWeight: 700, color: stat.color, lineHeight: 1 }}>{stat.value}</div>
-              <div style={{ fontSize: 13, color: "#6b7280", marginTop: 3 }}>{stat.label}</div>
+              <div style={{ fontSize: 13, color: textSecondary, marginTop: 3 }}>{stat.label}</div>
             </div>
           </div>
         ))}
@@ -353,28 +414,92 @@ const Trees: React.FC = () => {
 
       {/* Tree List Table */}
       <div style={{
-        background: "#fff", borderRadius: 14,
-        boxShadow: "0 2px 12px rgba(0,0,0,0.04)", overflow: "hidden"
+        background: card, borderRadius: 14,
+        boxShadow: "0 2px 12px rgba(0,0,0,0.04)", overflow: "hidden",
+        border: `1px solid ${cardBorder}`,
       }}>
-        <div style={{ padding: "16px 22px", borderBottom: "1px solid #f0f0f0", fontWeight: 600 }}>
-          All Trees
+        <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ fontWeight: 600, color: textPrimary, marginRight: "auto" }}>All Trees</span>
+          <input
+            type="text"
+            placeholder="Search…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              border: `1px solid ${dark ? "#4b5563" : "#e5e7eb"}`, borderRadius: 8, padding: "5px 11px",
+              fontSize: 13, outline: "none", width: 200, color: textPrimary,
+              background: dark ? "#374151" : "#f9fafb"
+            }}
+          />
+          <div style={{ position: "relative" }}>
+            <button
+              onClick={() => setStatusOpen(o => !o)}
+              style={{
+                border: `1px solid ${dark ? "#4b5563" : "#e5e7eb"}`, borderRadius: 8, padding: "5px 11px",
+                fontSize: 13, background: dark ? "#374151" : "#f9fafb", cursor: "pointer", display: "flex",
+                alignItems: "center", gap: 6, color: textPrimary, outline: "none"
+              }}
+            >
+              {statusFilter !== 'all' && (
+                <span style={{
+                  width: 8, height: 8, borderRadius: "50%", display: "inline-block",
+                  background: statusColor[statusFilter]
+                }} />
+              )}
+              {statusFilter === 'all' ? 'Status' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
+              <span style={{ fontSize: 10, opacity: 0.5 }}>▼</span>
+            </button>
+            {statusOpen && (
+              <div style={{
+                position: "absolute", top: "calc(100% + 4px)", right: 0, zIndex: 100,
+                background: dark ? "#1f2937" : "#fff", border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10,
+                boxShadow: "0 4px 16px rgba(0,0,0,0.08)", overflow: "hidden", minWidth: 140
+              }}>
+                {([['healthy', 'Healthy', statusColor.healthy], ['attention', 'Attention', statusColor.attention], ['critical', 'Critical', statusColor.critical]] as [typeof statusFilter, string, string][]).map(([val, label, color]) => (
+                  <div
+                    key={val}
+                    onClick={() => { setStatusFilter(val); setStatusOpen(false); }}
+                    style={{
+                      padding: "9px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: 8,
+                      fontSize: 13, background: statusFilter === val ? (dark ? "#374151" : "#f9fafb") : (dark ? "#1f2937" : "#fff"),
+                      fontWeight: statusFilter === val ? 600 : 400, color: textPrimary
+                    }}
+                    onMouseEnter={e => (e.currentTarget.style.background = dark ? "#374151" : "#f3f4f6")}
+                    onMouseLeave={e => (e.currentTarget.style.background = statusFilter === val ? (dark ? "#374151" : "#f9fafb") : (dark ? "#1f2937" : "#fff"))}
+                  >
+                    {color && <span style={{ width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 }} />}
+                    {label}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
-            <tr style={{ background: "#f9fafb" }}>
-              {["Name", "Species", "Height", "Age", "Status", "Last Check"].map(h => (
-                <th key={h} style={{ padding: "10px 16px", textAlign: "left", fontWeight: 600, color: "#6b7280", fontSize: 12 }}>{h}</th>
+            <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
+              {([["Name","name"],["Species","species"],["Height","height"],["Age","age"],["Status","status"],["Last Check","lastCheck"]] as [string, keyof Tree][]).map(([label, col]) => (
+                <th key={col} onClick={() => handleSort(col)} style={{
+                  padding: "10px 16px", textAlign: "left", fontWeight: 600,
+                  color: sortCol === col ? "#374151" : "#6b7280", fontSize: 12,
+                  cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
+                }}>
+                  {label}
+                  <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
+                    {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
+                  </span>
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {trees.map((tree, i) => (
+            {filteredTrees.map((tree, i) => (
               <tr key={tree.id}
-                style={{ background: i % 2 === 0 ? "#fff" : "#fafafa" }}>
-                <td style={{ padding: "11px 16px", fontWeight: 600 }}>{tree.name}</td>
-                <td style={{ padding: "11px 16px", color: "#6b7280", fontStyle: "italic" }}>{tree.species}</td>
-                <td style={{ padding: "11px 16px" }}>{tree.height}m</td>
-                <td style={{ padding: "11px 16px" }}>{tree.age}y</td>
+                style={{ background: i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa") }}>
+                <td style={{ padding: "11px 16px", fontWeight: 600, color: textPrimary }}>{tree.name}</td>
+                <td style={{ padding: "11px 16px", color: textSecondary, fontStyle: "italic" }}>{tree.species}</td>
+                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.height}m</td>
+                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.age}y</td>
                 <td style={{ padding: "11px 16px" }}>
                   <span style={{
                     padding: "3px 12px", borderRadius: 20, fontSize: 12,
@@ -382,7 +507,7 @@ const Trees: React.FC = () => {
                     textTransform: "capitalize"
                   }}>{tree.status}</span>
                 </td>
-                <td style={{ padding: "11px 16px", color: "#6b7280" }}>{tree.lastCheck}</td>
+                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.lastCheck}</td>
               </tr>
             ))}
           </tbody>
