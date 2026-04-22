@@ -21,5 +21,5 @@ public class FishSpecies
     public string Description { get; set; } = string.Empty;
     [MaxLength(50)]
     public string HabitatType { get; set; } = string.Empty;
-    public int TypeID { get; set; } = string.Empty;
+    public int TypeID { get; set; } = 0;
 }
