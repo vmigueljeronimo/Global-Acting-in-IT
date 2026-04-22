@@ -1,10 +1,33 @@
 // src/screens/FishScreen.jsx
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconChevronLeft, IconPlus, IconCamera } from '../components/Icons';
+import { IconChevronLeft, IconChevronRight, IconPlus, IconCamera } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
 import fishData from '../data/fishData';
 import styles from './FishScreen.module.css';
+
+// ── Fish photo — shows image or a tap-to-add placeholder ────────
+function FishPhoto({ src, alt, onPickPhoto }) {
+  const [errored, setErrored] = useState(false);
+  const hasPhoto = src && !errored;
+
+  return (
+    <button
+      className={styles.fishPhotoBtn}
+      onClick={onPickPhoto}
+      aria-label={hasPhoto ? 'Change photo' : 'Add photo'}
+      type="button"
+    >
+      {hasPhoto
+        ? <img src={src} alt={alt} className={styles.fishImg} onError={() => setErrored(true)} />
+        : <div className={styles.fishPhotoPlaceholder}>
+            <span className={styles.fishPhotoIcon}>📷</span>
+            <span className={styles.fishPhotoHint}>Add photo</span>
+          </div>
+      }
+    </button>
+  );
+}
 
 // ── Main screen ─────────────────────────────────────────────────
 export default function FishScreen() {
@@ -28,9 +51,10 @@ export default function FishScreen() {
   // ref for the circle+dots group (moved as one foreground unit)
   const circleWrapRef = useRef(null);
 
-  // swipe tracking
+  // touch/mouse swipe tracking
   const swipeStartX = useRef(null);
   const swipeStartY = useRef(null);
+  const dragStartX  = useRef(null);
 
   // refs for animation state (no re-renders)
   const rafRef = useRef(null);
@@ -41,7 +65,31 @@ export default function FishScreen() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
+  // per-fish custom photos stored in localStorage { [id]: base64 }
+  const photoInputRef = useRef(null);
+  const [customPhotos, setCustomPhotos] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('fishPhotos') || '{}'); }
+    catch { return {}; }
+  });
+
   const current = species[index];
+
+  // photo for the current fish: localStorage override → fishData URL → null
+  const currentPhoto = customPhotos[current?.id] || current?.image || null;
+
+  function handlePickPhoto(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const base64 = ev.target.result;
+      const updated = { ...customPhotos, [current.id]: base64 };
+      setCustomPhotos(updated);
+      try { localStorage.setItem('fishPhotos', JSON.stringify(updated)); } catch {}
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
 
   function formatSize(sizeString) {
     if (unit === 'metric') return sizeString;
@@ -67,12 +115,24 @@ export default function FishScreen() {
     if (swipeStartX.current === null) return;
     const dx = e.changedTouches[0].clientX - swipeStartX.current;
     const dy = e.changedTouches[0].clientY - swipeStartY.current;
-    // Only trigger on clearly horizontal swipes (dx dominant, min 48px)
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) {
       dx < 0 ? next() : prev();
     }
     swipeStartX.current = null;
     swipeStartY.current = null;
+  }
+
+  // Mouse drag (PC swipe equivalent)
+  function handleDragStart(e) {
+    if (e.button !== 0) return;
+    dragStartX.current = e.clientX;
+  }
+  function handleDragMove(e) { /* just track — no visual drag needed */ }
+  function handleDragEnd(e) {
+    if (dragStartX.current === null) return;
+    const dx = e.clientX - dragStartX.current;
+    dragStartX.current = null;
+    if (Math.abs(dx) > 48) dx < 0 ? next() : prev();
   }
 
   // Load custom fish from localStorage
@@ -231,15 +291,22 @@ export default function FishScreen() {
       rafRef.current = requestAnimationFrame(animate);
     }
 
+    function onKeyDown(e) {
+      if (e.key === 'ArrowLeft')  { e.preventDefault(); setIndex(i => (i - 1 + species.length) % species.length); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); setIndex(i => (i + 1) % species.length); }
+    }
+
     wrapper.addEventListener('mousemove', onMouseMove);
     wrapper.addEventListener('mouseleave', onLeave);
     window.addEventListener('deviceorientation', onDeviceOrient, true);
+    window.addEventListener('keydown', onKeyDown);
     rafRef.current = requestAnimationFrame(animate);
 
     return () => {
       wrapper.removeEventListener('mousemove', onMouseMove);
       wrapper.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('deviceorientation', onDeviceOrient, true);
+      window.removeEventListener('keydown', onKeyDown);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [index, species.length, reduceMotion]);
@@ -294,42 +361,79 @@ export default function FishScreen() {
         className={styles.body}
         onTouchStart={handleSwipeStart}
         onTouchEnd={handleSwipeEnd}
+        onMouseDown={handleDragStart}
+        onMouseMove={handleDragMove}
+        onMouseUp={handleDragEnd}
+        onMouseLeave={handleDragEnd}
       >
 
-        {/* Center layout: left info — circle — right info */}
-        <div className={styles.centerWrap} ref={wrapperRef}>
-          <div className={styles.centerArea}>
-            <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
-              <div className={styles.infoRect}>
-                <div className={styles.rectTitle}>{current.name}</div>
-                <div className={styles.rectSub}>{current.scientific}</div>
-              </div>
-              <div className={styles.infoRect}>
-                <div className={styles.rectTitle}>{strings.sizeLabel}</div>
-                <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
-              </div>
-            </div>
+        {/* Arrows live here — completely outside the 3D centerWrap */}
+        <div className={styles.navRow}>
+          <button
+            className={styles.circleNav}
+            onClick={prev}
+            aria-label={strings.previousSpecies}
+          >
+            <IconChevronLeft size={16} color="#1a6b45" />
+          </button>
 
-            <div className={styles.circleWrap} ref={circleWrapRef}>
-              <div className={styles.circle} ref={cardRef}>
-                <div className={styles.circleInner} ref={imageRef}>
-                  <span className={styles.fishEmoji}>{current.emoji}</span>
+          {/* 3D parallax container — only panels + circle, no buttons */}
+          <div className={styles.centerWrap} ref={wrapperRef}>
+            <div className={styles.centerArea}>
+              <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
+                <div className={styles.infoRect}>
+                  <div className={styles.rectTitle}>{current.name}</div>
+                  <div className={styles.rectSub}>{current.scientific}</div>
                 </div>
-                <div className={styles.statusBadge}>{current.status}</div>
+                <div className={styles.infoRect}>
+                  <div className={styles.rectTitle}>{strings.sizeLabel}</div>
+                  <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
+                </div>
               </div>
-            </div>
 
-            <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
-              <div className={styles.infoRect}>
-                <div className={styles.rectTitle}>{strings.iucnLabel}</div>
-                <div className={styles.rectSub}>{current.conservation}</div>
+              <div className={styles.circleWrap} ref={circleWrapRef}>
+                <div className={styles.circle} ref={cardRef}>
+                  <div className={styles.circleInner} ref={imageRef}>
+                    <FishPhoto
+                      src={currentPhoto}
+                      alt={current.name}
+                      onPickPhoto={() => photoInputRef.current?.click()}
+                    />
+                  </div>
+                  <div className={styles.statusBadge}>{current.status}</div>
+                </div>
               </div>
-              <div className={styles.infoRect}>
-                <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
-                <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
+
+              {/* Hidden file input for photo picking */}
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePickPhoto}
+                style={{ display: 'none' }}
+                aria-hidden="true"
+              />
+
+              <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
+                <div className={styles.infoRect}>
+                  <div className={styles.rectTitle}>{strings.iucnLabel}</div>
+                  <div className={styles.rectSub}>{current.conservation}</div>
+                </div>
+                <div className={styles.infoRect}>
+                  <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
+                  <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
+                </div>
               </div>
             </div>
           </div>
+
+          <button
+            className={styles.circleNav}
+            onClick={next}
+            aria-label={strings.nextSpecies}
+          >
+            <IconChevronRight size={16} color="#1a6b45" />
+          </button>
         </div>
 
         {/* Add species button */}

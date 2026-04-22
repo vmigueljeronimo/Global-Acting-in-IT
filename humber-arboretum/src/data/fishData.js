@@ -1,10 +1,9 @@
 // src/data/fishData.js
-// Central data store for aquatic species.
-// When you have a backend, replace this with API calls.
 
 const fishData = [
   {
     id: 1,
+    image: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Oncorhynchus_mykiss.jpg?width=400',
     emoji: '🐟',
     name: 'Truta Arco-íris',
     scientific: 'Oncorhynchus mykiss',
@@ -13,11 +12,11 @@ const fishData = [
     conservation: 'LC',
     sightings: 142,
     status: 'Nativo',
-    description:
-      'Espécie icónica dos rios e lagos de água fria do Ontario. Prefere correntes bem oxigenadas e temperatura abaixo dos 18°C.',
+    description: 'Espécie icónica dos rios e lagos de água fria do Ontario. Prefere correntes bem oxigenadas e temperatura abaixo dos 18°C.',
   },
   {
     id: 2,
+    image: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Perca_flavescens.jpg?width=400',
     emoji: '🐡',
     name: 'Perca Amarela',
     scientific: 'Perca flavescens',
@@ -26,11 +25,11 @@ const fishData = [
     conservation: 'LC',
     sightings: 89,
     status: 'Nativo',
-    description:
-      'Um dos peixes de água doce mais abundantes do Canadá. Adapta-se bem a diferentes condições de qualidade de água.',
+    description: 'Um dos peixes de água doce mais abundantes do Canadá. Adapta-se bem a diferentes condições de qualidade de água.',
   },
   {
     id: 3,
+    image: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Cyprinus_carpio.jpg?width=400',
     emoji: '🐠',
     name: 'Carpa Comum',
     scientific: 'Cyprinus carpio',
@@ -39,11 +38,11 @@ const fishData = [
     conservation: 'VU',
     sightings: 57,
     status: 'Introduzido',
-    description:
-      'Espécie introduzida na América do Norte. Pode alterar o ecossistema aquático ao remexer o sedimento do fundo.',
+    description: 'Espécie introduzida na América do Norte. Pode alterar o ecossistema aquático ao remexer o sedimento do fundo.',
   },
   {
     id: 4,
+    image: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Esox_lucius.jpg?width=400',
     emoji: '🦈',
     name: 'Lúcio do Norte',
     scientific: 'Esox lucius',
@@ -52,8 +51,7 @@ const fishData = [
     conservation: 'LC',
     sightings: 34,
     status: 'Nativo',
-    description:
-      'Predador de topo dos ecossistemas aquáticos do arboretum. Controla populações de peixes menores e mantém o equilíbrio ecológico.',
+    description: 'Predador de topo dos ecossistemas aquáticos do arboretum. Controla populações de peixes menores e mantém o equilíbrio ecológico.',
   },
 ];
 
