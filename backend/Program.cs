@@ -31,6 +31,9 @@ using (var scope = app.Services.CreateScope())
 
     var arboretumDb = scope.ServiceProvider.GetRequiredService<ArboretumDbContext>();
     arboretumDb.Database.EnsureCreated();
+
+    // Seed the database with mock data if it's empty
+    DataSeeder.Seed(arboretumDb);
 }
 
 // --- 5. Middleware Pipeline ---
