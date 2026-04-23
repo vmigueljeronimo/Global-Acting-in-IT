@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,4 +21,12 @@ public class LandscapeElement
     public decimal Longitude { get; set; }
     [MaxLength(255)]
     public string QRCodeToken { get; set; } = string.Empty;
+
+    // Navigation properties for 1:N relationships
+    public ICollection<Interaction> Interactions { get; set; } = new List<Interaction>();
+    public ICollection<IotSensor> IotSensors { get; set; } = new List<IotSensor>();
+    
+    // Navigation properties for M:N relationships
+    public ICollection<TreeSpecies> TreeSpecies { get; set; } = new List<TreeSpecies>();
+    public ICollection<FishSpecies> FishSpecies { get; set; } = new List<FishSpecies>();
 }

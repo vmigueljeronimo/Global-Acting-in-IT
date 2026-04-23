@@ -1,4 +1,5 @@
 using Lab.Model;
+using Lab.Seeder;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -37,6 +38,9 @@ using (var scope = app.Services.CreateScope())
     // This checks if arboretumdb and its tables exist, and creates them if they don't!
     var arboretumDb = scope.ServiceProvider.GetRequiredService<ArboretumDbContext>();
     arboretumDb.Database.EnsureCreated();
+
+    // Seed the database with mock data if it's empty
+    DataSeeder.Seed(arboretumDb);
 }
 
 if (app.Environment.IsDevelopment())
@@ -129,6 +133,7 @@ app.MapPost("/fishspecies", async (FishSpecies newFish, ArboretumDbContext db) =
     db.FishSpecies.Add(newFish);
     await db.SaveChangesAsync();
     return Results.Created($"/fishspecies", newFish);
+    
 })
 .WithName("CreateFishSpecies");
 

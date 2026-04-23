@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -22,4 +23,7 @@ public class FishSpecies
     [MaxLength(50)]
     public string HabitatType { get; set; } = string.Empty;
     public int TypeID { get; set; } = 0;
+
+    // Navigation property for M:N relationship with LandscapeElements
+    public ICollection<LandscapeElement> LandscapeElements { get; set; } = new List<LandscapeElement>();
 }

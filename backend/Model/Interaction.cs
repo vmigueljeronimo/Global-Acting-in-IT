@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lab.Model;
@@ -19,4 +20,7 @@ public class Interaction
 
     // Foreign Key connecting this interaction to a Landscape Element.
     public int ElementID { get; set; }
+
+    [ForeignKey("ElementID")]
+    public LandscapeElement? LandscapeElement { get; set; }
 }

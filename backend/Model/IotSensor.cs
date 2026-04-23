@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lab.Model;
@@ -14,6 +16,9 @@ public class IotSensor
     // Foreign Key connecting this sensor to a physical Landscape Element.
     public int ElementID { get; set; }
 
+    [ForeignKey("ElementID")]
+    public LandscapeElement? LandscapeElement { get; set; }
+
     // Details about the sensor itself.
     [MaxLength(100)]
     public string SensorName { get; set; } = string.Empty;
@@ -21,4 +26,7 @@ public class IotSensor
     public string SensorType { get; set; } = string.Empty;
     [MaxLength(20)]
     public string Status { get; set; } = string.Empty;
+
+    // Navigation property for 1:N relationship with AnalyticsIndicator
+    public ICollection<AnalyticsIndicator> AnalyticsIndicators { get; set; } = new List<AnalyticsIndicator>();
 }
