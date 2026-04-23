@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Lab.Model;
 
@@ -8,12 +10,20 @@ namespace Lab.Model;
 public class TreeSpecies
 {
     // Primary Key for the table.
-    [Key] public int SpeciesID { get; set; }
+    [Key]
+    public int SpeciesID { get; set; }
     
     // Column restricted to 50 characters, initialized to empty to avoid nulls.
-    [MaxLength(50)] public string CommonName { get; set; } = string.Empty;
-    [MaxLength(50)] public string ScientificName { get; set; } = string.Empty;
-    [MaxLength(50)] public string Description { get; set; } = string.Empty;
-    [MaxLength(50)] public string HabitatType { get; set; } = string.Empty;
-    [MaxLength(50)] public string TypeID { get; set; } = string.Empty;
+    [MaxLength(100)]
+    public string CommonName { get; set; } = string.Empty;
+    [MaxLength(100)]
+    public string ScientificName { get; set; } = string.Empty;
+    [Column(TypeName = "text")]
+    public string Description { get; set; } = string.Empty;
+    [MaxLength(50)]
+    public string HabitatType { get; set; } = string.Empty; 
+    public int TypeID { get; set; }
+
+    // Navigation property for M:N relationship with LandscapeElements
+    public ICollection<LandscapeElement> LandscapeElements { get; set; } = new List<LandscapeElement>();
 }

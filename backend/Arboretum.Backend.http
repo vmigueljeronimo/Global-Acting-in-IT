@@ -50,7 +50,7 @@ POST {{URL}}/fishspecies
 Content-Type: application/json
 
 {
-  "name": "Goldfish",
+  "CommonName": "Goldfish",
   "description": "A small freshwater fish."
 }
 
@@ -59,7 +59,7 @@ PUT {{URL}}/fishspecies/1
 Content-Type: application/json
 
 {
-  "name": "Koi",
+  "commonName": "Koi",
   "description": "An updated description for the fish."
 }
 
