@@ -204,9 +204,9 @@ const arboretumBoundary: [number, number][] = [
 ];
 
 const shapeIcon: Record<string, (c: string) => string> = {
-  healthy:   (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="13" r="12" fill="${c}" stroke="#fff" stroke-width="2.5"/><polyline points="7,13 11,17 19,9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  attention: (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,1 24,7 24,19 13,25 2,19 2,7" fill="${c}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><line x1="13" y1="9" x2="13" y2="15" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="13" cy="18" r="1.5" fill="#fff"/></svg>`,
-  critical:  (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,2 25,24 1,24" fill="${c}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><line x1="10" y1="14" x2="16" y2="21" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line x1="16" y1="14" x2="10" y2="21" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  healthy:   (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="13" r="12" fill="${c}" stroke="#fff" stroke-width="1.5"/><polyline points="7,13 11,17 19,9" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  attention: (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,1 24,7 24,19 13,25 2,19 2,7" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><line x1="13" y1="9" x2="13" y2="15" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="13" cy="18" r="1.5" fill="#fff"/></svg>`,
+  critical:  (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,2 25,24 1,24" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><line x1="10" y1="14" x2="16" y2="21" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><line x1="16" y1="14" x2="10" y2="21" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`,
 };
 
 const makeIcon = (status: string, color: string) => L.divIcon({
@@ -238,7 +238,7 @@ const statusText: Record<string, string> = {
 function ResetViewButton() {
   const map = useMap();
   return (
-    <div style={{ position: "absolute", bottom: 20, right: 10, zIndex: 1000 }}>
+    <div style={{ position: "absolute", bottom: 20, right: 10, zIndex: 400 }}>
       <button
         onClick={() => map.setView(mapCenter, 15)}
         style={{
@@ -361,7 +361,7 @@ const Trees: React.FC = () => {
             positions={arboretumBoundary}
             pathOptions={{
               color: "#16a34a",
-              weight: 2,
+              weight: 1,
               dashArray: "6 4",
               fillColor: "#22c55e",
               fillOpacity: 0.15,
@@ -401,7 +401,7 @@ const Trees: React.FC = () => {
           <div key={stat.label} style={{
             background: dark ? stat.darkBg : stat.bg, borderRadius: 14, flex: "1 1 0", minWidth: 120,
             padding: "16px 20px", display: "flex", alignItems: "center", gap: 14,
-            border: `1.5px solid ${stat.color}${dark ? "55" : "22"}`
+            border: `1.5px solid ${stat.color}${dark ? "99" : "55"}`
           }}>
             {stat.icon}
             <div>
@@ -455,7 +455,7 @@ const Trees: React.FC = () => {
                 background: dark ? "#1f2937" : "#fff", border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10,
                 boxShadow: "0 4px 16px rgba(0,0,0,0.08)", overflow: "hidden", minWidth: 140
               }}>
-                {([['healthy', 'Healthy', statusColor.healthy], ['attention', 'Attention', statusColor.attention], ['critical', 'Critical', statusColor.critical]] as [typeof statusFilter, string, string][]).map(([val, label, color]) => (
+                {([['all', 'All', ''], ['healthy', 'Healthy', statusColor.healthy], ['attention', 'Attention', statusColor.attention], ['critical', 'Critical', statusColor.critical]] as [typeof statusFilter, string, string][]).map(([val, label, color]) => (
                   <div
                     key={val}
                     onClick={() => { setStatusFilter(val); setStatusOpen(false); }}
@@ -478,10 +478,10 @@ const Trees: React.FC = () => {
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
             <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
-              {([["Name","name"],["Species","species"],["Height","height"],["Age","age"],["Status","status"],["Last Check","lastCheck"]] as [string, keyof Tree][]).map(([label, col]) => (
+              {([["Tree","name"],["Height","height"],["Age","age"],["Status","status"],["Last Check","lastCheck"]] as [string, keyof Tree][]).map(([label, col]) => (
                 <th key={col} onClick={() => handleSort(col)} style={{
                   padding: "10px 16px", textAlign: "left", fontWeight: 600,
-                  color: sortCol === col ? "#374151" : "#6b7280", fontSize: 12,
+                  color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280", fontSize: 12,
                   cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
                 }}>
                   {label}
@@ -494,18 +494,34 @@ const Trees: React.FC = () => {
           </thead>
           <tbody>
             {filteredTrees.map((tree, i) => (
-              <tr key={tree.id}
-                style={{ background: i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa") }}>
-                <td style={{ padding: "11px 16px", fontWeight: 600, color: textPrimary }}>{tree.name}</td>
-                <td style={{ padding: "11px 16px", color: textSecondary, fontStyle: "italic" }}>{tree.species}</td>
-                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.height}m</td>
-                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.age}y</td>
+              <tr
+                key={tree.id}
+                style={{ background: i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa"), transition: "background 0.12s" }}
+                onMouseEnter={e => (e.currentTarget.style.background = dark ? "#2d3f52" : "#f0f7ff")}
+                onMouseLeave={e => (e.currentTarget.style.background = i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa"))}
+              >
+                {/* Colored status bar + name + species */}
+                <td style={{ padding: 0 }}>
+                  <div style={{ display: "flex", alignItems: "stretch" }}>
+                    <div style={{ width: 4, background: statusColor[tree.status], borderRadius: "2px 0 0 2px", flexShrink: 0 }} />
+                    <div style={{ padding: "11px 16px" }}>
+                      <div style={{ fontWeight: 600, color: textPrimary }}>{tree.name}</div>
+                      <div style={{ fontSize: 12, color: textSecondary, fontStyle: "italic", marginTop: 2 }}>{tree.species}</div>
+                    </div>
+                  </div>
+                </td>
+                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.height} m</td>
+                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.age} y</td>
                 <td style={{ padding: "11px 16px" }}>
                   <span style={{
-                    padding: "3px 12px", borderRadius: 20, fontSize: 12,
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "3px 10px", borderRadius: 20, fontSize: 12,
                     background: statusBg[tree.status], color: statusText[tree.status], fontWeight: 600,
-                    textTransform: "capitalize"
-                  }}>{tree.status}</span>
+                    textTransform: "capitalize",
+                  }}>
+                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: statusColor[tree.status], display: "inline-block" }} />
+                    {tree.status}
+                  </span>
                 </td>
                 <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.lastCheck}</td>
               </tr>

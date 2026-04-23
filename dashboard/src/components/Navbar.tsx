@@ -32,19 +32,24 @@ const Navbar = () => {
         background: dark ? "#1f2937" : "#ffffff",
         borderBottom: `1px solid ${dark ? "#374151" : "#eaecef"}`,
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "0 24px", position: "sticky", top: 0, zIndex: 100,
+        padding: "0 24px", position: "sticky", top: 0, zIndex: 1000,
         boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
       }}>
 
         <button className="nav-logo-btn" onClick={() => navigate("/")}>
           <div style={{
-            background: dark ? "rgba(255,255,255,0.15)" : "transparent",
-            borderRadius: 8,
-            padding: dark ? "2px 8px" : 0,
             display: "flex", alignItems: "center",
             transition: "all 0.15s",
           }}>
-            <img src={humberLogo} alt="Humber Arboretum" style={{ height: 40 }} />
+            <img
+              src={humberLogo}
+              alt="Humber Arboretum"
+              style={{
+                height: 40,
+                filter: dark ? "invert(1) hue-rotate(180deg)" : "none",
+                transition: "filter 0.15s",
+              }}
+            />
           </div>
         </button>
 

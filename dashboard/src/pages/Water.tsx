@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Droplets, Activity, Thermometer, Eye, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
 const waterIcon = L.divIcon({
   className: '',
-  html: `<div style="width:36px;height:36px;background:#dbeafe;border-radius:50%;border:2.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
+  html: `<div style="width:36px;height:36px;background:#dbeafe;border-radius:50%;border:1.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
       <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2z"/>
     </svg>
@@ -25,10 +26,10 @@ function phToIntensity(ph: number): number {
 
 // [lat, lng, intensity]
 const heatPoints: [number, number, number][] = [
-  [43.727833, -79.601847, phToIntensity(7.2)],  // Humber Pond — normal
-  [43.726051, -79.609129, phToIntensity(8.7)],  // Pond A — high pH
-  [43.72588562, -79.608536, phToIntensity(6.1)], // Pond B — low pH
-  [43.7257383, -79.6080859, phToIntensity(7.0)], // Pond C — perfect
+  [43.727833, -79.601847, phToIntensity(7.2)],   // Humber Pond — normal
+  [43.726051, -79.609129, phToIntensity(8.7)],   // Garden Pond A — high pH
+  [43.72588562, -79.608536, phToIntensity(6.1)], // Garden Pond B — low pH
+  [43.7257383, -79.6080859, phToIntensity(7.0)], // Garden Pond C — perfect
 ];
 
 // Humber Arboretum boundary — OSM way ID 32250420
@@ -205,7 +206,7 @@ function ResetViewButton() {
   const map = useMap();
   return (
     <div style={{
-      position: "absolute", bottom: 20, right: 10, zIndex: 1000,
+      position: "absolute", bottom: 20, right: 10, zIndex: 400,
     }}>
       <button
         onClick={() => map.setView(mapCenter, 16)}
@@ -261,17 +262,17 @@ function HeatmapLayer({ gradient, dark }: { gradient: Record<number, string>; da
 
 // ---------- Pond Data ----------
 const ponds = [
-  { name: "Humber Pond", pos: [43.727833,    -79.601847]  as [number, number], ph: 7.2, oxygen: 6.8, temp: 21, turbidity: 10 },
-  { name: "Pond A",      pos: [43.726051,    -79.609129]  as [number, number], ph: 8.7, oxygen: 4.1, temp: 24, turbidity: 28 },
-  { name: "Pond B",      pos: [43.72588562,  -79.608536]  as [number, number], ph: 6.1, oxygen: 3.2, temp: 23, turbidity: 35 },
-  { name: "Pond C",      pos: [43.7257383,   -79.6080859] as [number, number], ph: 7.0, oxygen: 7.5, temp: 20, turbidity: 8  },
+  { name: "Humber Pond",    section: "",  type: "Constructed Stormwater", desc: "Main pond managing runoff from North Campus before it reaches the Humber River.", pos: [43.727833,    -79.601847]  as [number, number], ph: 7.2, oxygen: 6.8, temp: 21, turbidity: 10 },
+  { name: "Garden Ponds",   section: "A", type: "Ornamental",             desc: "Northern section of the Garden Ponds — ornamental water feature with goldfish.", pos: [43.726051,    -79.609129]  as [number, number], ph: 8.7, oxygen: 4.1, temp: 24, turbidity: 28 },
+  { name: "Garden Ponds",   section: "B", type: "Ornamental",             desc: "Central section of the Garden Ponds, connecting the northern and southern basins.", pos: [43.72588562,  -79.608536]  as [number, number], ph: 6.1, oxygen: 3.2, temp: 23, turbidity: 35 },
+  { name: "Garden Ponds",   section: "C", type: "Ornamental",             desc: "Southern section of the Garden Ponds, home to goldfish descended from pets released by the public.", pos: [43.7257383,   -79.6080859] as [number, number], ph: 7.0, oxygen: 7.5, temp: 20, turbidity: 8  },
 ];
 
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
 // ---------- Sensor Data (mock) ----------
 const sensorData = {
-  pond: "Central Pond",
+  pond: "Humber Pond",
   alert: "Low oxygen levels detected (3.2 mg/L). Immediate attention required.",
   ph: { value: 7.2, label: "Normal range", status: "ok" },
   do2: { value: "3.2 mg/L", label: "Below threshold", status: "warn" },
@@ -281,45 +282,67 @@ const sensorData = {
 
 // Trend chart data (last 24h, mock)
 const trendData = [
-  { time: "00:00", value: 85 },
-  { time: "04:00", value: 82 },
-  { time: "08:00", value: 79 },
-  { time: "12:00", value: 65 },
-  { time: "16:00", value: 58 },
-  { time: "20:00", value: 62 },
+  { day: "Mon", ph: 7.1, o2: 6.9, temp: 20 },
+  { day: "Tue", ph: 7.3, o2: 6.4, temp: 21 },
+  { day: "Wed", ph: 7.8, o2: 5.8, temp: 22 },
+  { day: "Thu", ph: 8.1, o2: 5.1, temp: 23 },
+  { day: "Fri", ph: 8.4, o2: 4.6, temp: 23 },
+  { day: "Sat", ph: 8.6, o2: 4.1, temp: 24 },
+  { day: "Sun", ph: 7.2, o2: 6.8, temp: 21 },
 ];
 
-// ---------- Inline sparkline SVG chart ----------
-function TrendChart() {
-  const W = 560, H = 160, padL = 36, padR = 16, padT = 12, padB = 28;
-  const xs = trendData.map((_, i) => padL + i * ((W - padL - padR) / (trendData.length - 1)));
-  const minV = 0, maxV = 100;
-  const toY = (v: number) => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
-  const points = trendData.map((d, i) => `${xs[i]},${toY(d.value)}`).join(" ");
-  const areaPoints = `${xs[0]},${H - padB} ` + points + ` ${xs[xs.length-1]},${H - padB}`;
+function TrendChart({ dark }: { dark: boolean }) {
+  const [active, setActive] = useState({ ph: true, o2: true, temp: true });
+  const gridColor = dark ? "#374151" : "#f0f0f0";
+  const axisColor = dark ? "#6b7280" : "#9ca3af";
+  const cardBg = dark ? "#1f2937" : "#fff";
+  const textColor = dark ? "#f9fafb" : "#111";
+
+  const metrics = [
+    { key: "ph",   label: "pH",            color: "#3b82f6", unit: "" },
+    { key: "o2",   label: "Dissolved O₂",  color: "#22c55e", unit: " mg/L" },
+    { key: "temp", label: "Temperature",   color: "#f97316", unit: "°C" },
+  ] as const;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
-      {/* Grid lines */}
-      {[0, 25, 50, 75, 100].map(v => (
-        <g key={v}>
-          <line x1={padL} x2={W - padR} y1={toY(v)} y2={toY(v)} stroke="#e8edf3" strokeDasharray="4 3" />
-          <text x={padL - 6} y={toY(v) + 4} fontSize={10} fill="#aab" textAnchor="end">{v}</text>
-        </g>
-      ))}
-      {/* Area fill */}
-      <polygon points={areaPoints} fill="rgba(59,130,246,0.08)" />
-      {/* Line */}
-      <polyline points={points} fill="none" stroke="#3b82f6" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      {/* Dots */}
-      {trendData.map((d, i) => (
-        <circle key={i} cx={xs[i]} cy={toY(d.value)} r={4.5} fill="#3b82f6" stroke="#fff" strokeWidth={2} />
-      ))}
-      {/* X axis labels */}
-      {trendData.map((d, i) => (
-        <text key={i} x={xs[i]} y={H - 6} fontSize={10} fill="#aab" textAnchor="middle">{d.time}</text>
-      ))}
-    </svg>
+    <div>
+      {/* Toggle buttons */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        {metrics.map(m => (
+          <button key={m.key} onClick={() => setActive(a => ({ ...a, [m.key]: !a[m.key] }))} style={{
+            display: "flex", alignItems: "center", gap: 6, padding: "5px 12px",
+            borderRadius: 8, border: `1px solid ${active[m.key] ? m.color + "88" : (dark ? "#374151" : "#e5e7eb")}`,
+            background: active[m.key] ? m.color + "18" : (dark ? "#374151" : "#f9fafb"),
+            color: active[m.key] ? m.color : axisColor,
+            fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.15s",
+          }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: active[m.key] ? m.color : axisColor, display: "inline-block" }} />
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <ResponsiveContainer width="100%" height={220}>
+        <LineChart data={trendData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
+          <CartesianGrid stroke={gridColor} vertical={false} />
+          <XAxis dataKey="day" tick={{ fontSize: 12, fill: axisColor }} tickLine={false} axisLine={false} />
+          <YAxis tick={{ fontSize: 11, fill: axisColor }} tickLine={false} axisLine={false} />
+          <Tooltip
+            contentStyle={{ background: cardBg, border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10, fontSize: 12 }}
+            labelStyle={{ color: textColor, fontWeight: 600, marginBottom: 4 }}
+            formatter={(value: number, name: string) => {
+              const m = metrics.find(x => x.key === name);
+              return [`${value}${m?.unit ?? ""}`, m?.label ?? name];
+            }}
+          />
+          {/* Safe range reference lines */}
+          {active.ph   && <Line type="monotone" dataKey="ph"   stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 4, fill: "#3b82f6", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
+          {active.o2   && <Line type="monotone" dataKey="o2"   stroke="#22c55e" strokeWidth={2.5} dot={{ r: 4, fill: "#22c55e", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
+          {active.temp && <Line type="monotone" dataKey="temp" stroke="#f97316" strokeWidth={2.5} dot={{ r: 4, fill: "#f97316", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
+        </LineChart>
+      </ResponsiveContainer>
+
+    </div>
   );
 }
 
@@ -460,7 +483,7 @@ const Water: React.FC = () => {
             positions={arboretumBoundary}
             pathOptions={{
               color: "#16a34a",
-              weight: 2,
+              weight: 1,
               dashArray: "6 4",
               fillColor: "#22c55e",
               fillOpacity: 0.15,
@@ -470,7 +493,9 @@ const Water: React.FC = () => {
             <Marker key={idx} position={pond.pos} icon={waterIcon}>
               <Popup minWidth={200}>
                 <div style={{ fontSize: 13, lineHeight: 1.6 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{pond.name}</div>
+                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{pond.name}{pond.section ? ` — Section ${pond.section}` : ""}</div>
+                  <div style={{ fontSize: 11, color: "#fff", background: "#3b82f6", borderRadius: 20, padding: "1px 8px", display: "inline-block", marginBottom: 6, fontWeight: 600 }}>{pond.type}</div>
+                  <div style={{ fontSize: 11, color: "#6b7280", marginBottom: 8, lineHeight: 1.5 }}>{pond.desc}</div>
                   {[
                     { label: "pH Level",       value: pond.ph,        unit: "",      warn: pond.ph < 6.5 || pond.ph > 8.5 },
                     { label: "Dissolved O₂",   value: pond.oxygen,    unit: " mg/L", warn: pond.oxygen < 5 },
@@ -617,9 +642,9 @@ const Water: React.FC = () => {
         padding: "20px 24px", border: `1px solid ${cardBorder}`,
       }}>
         <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: textPrimary }}>
-          Water Quality Trend (Last 24h)
+          Water Quality Trend — Last 7 Days
         </div>
-        <TrendChart />
+        <TrendChart dark={dark} />
       </div>
 
       {/* Pond List */}
@@ -630,10 +655,10 @@ const Water: React.FC = () => {
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
             <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
-              {([["Name","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Turbidity","turbidity"]] as [string, typeof sortCol][]).map(([label, col]) => (
+              {([["Pond","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Turbidity","turbidity"]] as [string, typeof sortCol][]).map(([label, col]) => (
                 <th key={label} onClick={() => handleSort(col)} style={{
                   padding: "10px 16px", textAlign: "left", fontWeight: 600, fontSize: 12,
-                  color: sortCol === col ? "#374151" : "#6b7280", cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
+                  color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280", cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
                 }}>
                   {label}
                   <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
@@ -644,29 +669,76 @@ const Water: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {sortedPonds.map((pond, i) => {
-              const phOk = pond.ph >= 6.5 && pond.ph <= 8.5;
-              const o2Ok = pond.oxygen >= 5;
-              return (
-                <tr key={pond.name} style={{ background: i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa") }}>
-                  <td style={{ padding: "11px 16px", fontWeight: 600, color: textPrimary }}>{pond.name}</td>
-                  <td style={{ padding: "11px 16px" }}>
-                    <span style={{ padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-                      background: phOk ? "#f0fdf4" : "#fef2f2", color: phOk ? "#16a34a" : "#ef4444" }}>
-                      {pond.ph}
-                    </span>
-                  </td>
-                  <td style={{ padding: "11px 16px" }}>
-                    <span style={{ padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-                      background: o2Ok ? "#f0fdf4" : "#fef2f2", color: o2Ok ? "#16a34a" : "#ef4444" }}>
-                      {pond.oxygen} mg/L
-                    </span>
-                  </td>
-                  <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp}°C</td>
-                  <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity} NTU</td>
-                </tr>
-              );
-            })}
+            {(() => {
+              const rows: React.ReactNode[] = [];
+              let gardenHeaderShown = false;
+              sortedPonds.forEach((pond, i) => {
+                const phOk = pond.ph >= 6.5 && pond.ph <= 8.5;
+                const o2Ok = pond.oxygen >= 5;
+                const isGarden = pond.section !== "";
+
+                if (isGarden && !gardenHeaderShown) {
+                  gardenHeaderShown = true;
+                  rows.push(
+                    <tr key="garden-header">
+                      <td colSpan={5} style={{
+                        padding: "8px 16px",
+                        borderTop: `1px solid ${dark ? "#374151" : "#f0f0f0"}`,
+                        fontSize: 11, fontWeight: 700, letterSpacing: "0.06em",
+                        textTransform: "uppercase", color: textSecondary,
+                        background: dark ? "#1f2937" : "#f9fafb",
+                      }}>
+                        Garden Ponds — 3 Sections
+                      </td>
+                    </tr>
+                  );
+                }
+
+                const overallOk = phOk && o2Ok;
+                const borderColor = overallOk ? "#22c55e" : (!phOk && !o2Ok) ? "#ef4444" : "#f97316";
+                const rowBg = i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa");
+
+                rows.push(
+                  <tr
+                    key={`${pond.name}-${pond.section}-${i}`}
+                    style={{ background: rowBg, transition: "background 0.12s" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = dark ? "#2d3f52" : "#f0f7ff")}
+                    onMouseLeave={e => (e.currentTarget.style.background = rowBg)}
+                  >
+                    <td style={{ padding: 0 }}>
+                      <div style={{ display: "flex", alignItems: "stretch" }}>
+                        <div style={{ width: 4, background: borderColor, borderRadius: "2px 0 0 2px", flexShrink: 0 }} />
+                        <div style={{ padding: "11px 16px" }}>
+                          <div style={{ fontWeight: 600, color: textPrimary }}>
+                            {isGarden ? "Garden Ponds" : pond.name}
+                          </div>
+                          {isGarden && (
+                            <div style={{ fontSize: 12, color: textSecondary, marginTop: 2 }}>Section {pond.section}</div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: "11px 16px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                        background: phOk ? "#f0fdf4" : "#fef2f2", color: phOk ? "#16a34a" : "#ef4444" }}>
+                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: phOk ? "#22c55e" : "#ef4444", display: "inline-block" }} />
+                        {pond.ph}
+                      </span>
+                    </td>
+                    <td style={{ padding: "11px 16px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                        background: o2Ok ? "#f0fdf4" : "#fef2f2", color: o2Ok ? "#16a34a" : "#ef4444" }}>
+                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: o2Ok ? "#22c55e" : "#ef4444", display: "inline-block" }} />
+                        {pond.oxygen} mg/L
+                      </span>
+                    </td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp}°C</td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity} NTU</td>
+                  </tr>
+                );
+              });
+              return rows;
+            })()}
           </tbody>
         </table>
       </div>
