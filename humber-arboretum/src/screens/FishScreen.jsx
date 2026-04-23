@@ -33,8 +33,9 @@ function FishPhoto({ src, alt, onPickPhoto }) {
 export default function FishScreen() {
   const navigate = useNavigate();
   const { unit, strings, reduceMotion } = useSettings();
-  const [species, setSpecies] = useState(fishData);
+  const [species, setSpecies] = useState(fishData); // fallback; replaced by backend data on load
   const [index,   setIndex]   = useState(0);
+  const [customFish, setCustomFish] = useState([]);
   const cardRef = useRef(null);
   const imageRef = useRef(null);
   const wrapperRef = useRef(null);
@@ -72,7 +73,8 @@ export default function FishScreen() {
     catch { return {}; }
   });
 
-  const current = species[index];
+  const allSpecies = [...species, ...customFish];
+  const current = allSpecies[index] ?? allSpecies[0];
 
   // photo for the current fish: localStorage override → fishData URL → null
   const currentPhoto = customPhotos[current?.id] || current?.image || null;
@@ -103,8 +105,8 @@ export default function FishScreen() {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState(null);
 
-  function prev() { setIndex(i => (i - 1 + species.length) % species.length); }
-  function next() { setIndex(i => (i + 1) % species.length); }
+  function prev() { setIndex(i => (i - 1 + allSpecies.length) % allSpecies.length); }
+  function next() { setIndex(i => (i + 1) % allSpecies.length); }
 
   function handleSwipeStart(e) {
     swipeStartX.current = e.touches[0].clientX;
@@ -140,9 +142,7 @@ export default function FishScreen() {
     try {
       const raw = localStorage.getItem('customFish');
       const arr = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(arr) && arr.length) {
-        setSpecies(prev => [...prev, ...arr]);
-      }
+      if (Array.isArray(arr) && arr.length) setCustomFish(arr);
     } catch (err) {
       console.error('failed to load custom fish', err);
     }
@@ -155,6 +155,32 @@ export default function FishScreen() {
         streamRef.current.getTracks().forEach(t => t.stop());
       }
     };
+  }, []);
+
+  // Fetch fish from backend and replace local fallback data
+  useEffect(() => {
+    // IMPORTANT: If you test on an actual mobile device instead of your computer,
+    // replace 'localhost' with your computer's local IP address (e.g., '192.168.1.15')
+    fetch('http://localhost/api/arboretum/fish')
+      .then(res => res.ok ? res.json() : Promise.reject(`HTTP ${res.status}`))
+      .then(data => {
+        if (Array.isArray(data) && data.length) {
+          setSpecies(data.map(f => ({
+            id: f.speciesID,
+            name: f.commonName,
+            scientific: f.scientificName,
+            description: f.description,
+            habitat: f.habitatType ?? 'Unknown',
+            size: 'Unknown',
+            conservation: 'Unknown',
+            sightings: 0,
+            status: 'Unknown',
+            image: null,
+            emoji: '🐟',
+          })));
+        }
+      })
+      .catch(err => console.error('Failed to fetch fish from backend:', err));
   }, []);
 
   async function startCamera() {
@@ -292,8 +318,8 @@ export default function FishScreen() {
     }
 
     function onKeyDown(e) {
-      if (e.key === 'ArrowLeft')  { e.preventDefault(); setIndex(i => (i - 1 + species.length) % species.length); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); setIndex(i => (i + 1) % species.length); }
+      if (e.key === 'ArrowLeft')  { e.preventDefault(); setIndex(i => (i - 1 + allSpecies.length) % allSpecies.length); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); setIndex(i => (i + 1) % allSpecies.length); }
     }
 
     wrapper.addEventListener('mousemove', onMouseMove);
@@ -309,7 +335,7 @@ export default function FishScreen() {
       window.removeEventListener('keydown', onKeyDown);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [index, species.length, reduceMotion]);
+  }, [index, allSpecies.length, reduceMotion]);
 
   return (
     <div className={styles.screen}>
