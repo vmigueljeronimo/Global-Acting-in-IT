@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm start *)"
+      "Bash(npm start *)",
+      "Read(//c/Users/migue/OneDrive - Office 365 Fontys/Desktop/Global Acting in IT/App/**)",
+      "Bash(docker compose *)"
     ]
   }
 }
