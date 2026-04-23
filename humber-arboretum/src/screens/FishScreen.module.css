@@ -1,5 +1,16 @@
 /* src/screens/FishScreen.module.css */
 
+.emptyState {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary, #666);
+  font-size: 0.95rem;
+  padding: 2rem;
+  text-align: center;
+}
+
 .screen {
   display: flex;
   flex-direction: column;

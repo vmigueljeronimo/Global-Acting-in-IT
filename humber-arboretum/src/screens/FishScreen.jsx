@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconCamera } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
-import fishData from '../data/fishData';
 import styles from './FishScreen.module.css';
 
 // ── Fish photo — shows image or a tap-to-add placeholder ────────
@@ -33,7 +32,8 @@ function FishPhoto({ src, alt, onPickPhoto }) {
 export default function FishScreen() {
   const navigate = useNavigate();
   const { unit, strings, reduceMotion } = useSettings();
-  const [species, setSpecies] = useState(fishData); // fallback; replaced by backend data on load
+  const [species, setSpecies] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [index,   setIndex]   = useState(0);
   const [customFish, setCustomFish] = useState([]);
   const cardRef = useRef(null);
@@ -157,14 +157,12 @@ export default function FishScreen() {
     };
   }, []);
 
-  // Fetch fish from backend and replace local fallback data
+  // Fetch fish from backend
   useEffect(() => {
-    // IMPORTANT: If you test on an actual mobile device instead of your computer,
-    // replace 'localhost' with your computer's local IP address (e.g., '192.168.1.15')
-    fetch('http://localhost/api/arboretum/fish')
+    fetch('/api/arboretum/fish')
       .then(res => res.ok ? res.json() : Promise.reject(`HTTP ${res.status}`))
       .then(data => {
-        if (Array.isArray(data) && data.length) {
+        if (Array.isArray(data)) {
           setSpecies(data.map(f => ({
             id: f.speciesID,
             name: f.commonName,
@@ -180,7 +178,8 @@ export default function FishScreen() {
           })));
         }
       })
-      .catch(err => console.error('Failed to fetch fish from backend:', err));
+      .catch(err => console.error('Failed to fetch fish from backend:', err))
+      .finally(() => setLoading(false));
   }, []);
 
   async function startCamera() {
@@ -393,80 +392,92 @@ export default function FishScreen() {
         onMouseLeave={handleDragEnd}
       >
 
-        {/* Arrows live here — completely outside the 3D centerWrap */}
-        <div className={styles.navRow}>
-          <button
-            className={styles.circleNav}
-            onClick={prev}
-            aria-label={strings.previousSpecies}
-          >
-            <IconChevronLeft size={16} color="#1a6b45" />
-          </button>
+        {loading && (
+          <div className={styles.emptyState}>Loading fish data…</div>
+        )}
 
-          {/* 3D parallax container — only panels + circle, no buttons */}
-          <div className={styles.centerWrap} ref={wrapperRef}>
-            <div className={styles.centerArea}>
-              <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{current.name}</div>
-                  <div className={styles.rectSub}>{current.scientific}</div>
-                </div>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{strings.sizeLabel}</div>
-                  <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
-                </div>
-              </div>
+        {!loading && allSpecies.length === 0 && (
+          <div className={styles.emptyState}>No fish data available from the server.</div>
+        )}
 
-              <div className={styles.circleWrap} ref={circleWrapRef}>
-                <div className={styles.circle} ref={cardRef}>
-                  <div className={styles.circleInner} ref={imageRef}>
-                    <FishPhoto
-                      src={currentPhoto}
-                      alt={current.name}
-                      onPickPhoto={() => photoInputRef.current?.click()}
-                    />
+        {!loading && allSpecies.length > 0 && (
+          <>
+            {/* Arrows live here — completely outside the 3D centerWrap */}
+            <div className={styles.navRow}>
+              <button
+                className={styles.circleNav}
+                onClick={prev}
+                aria-label={strings.previousSpecies}
+              >
+                <IconChevronLeft size={16} color="#1a6b45" />
+              </button>
+
+              {/* 3D parallax container — only panels + circle, no buttons */}
+              <div className={styles.centerWrap} ref={wrapperRef}>
+                <div className={styles.centerArea}>
+                  <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
+                    <div className={styles.infoRect}>
+                      <div className={styles.rectTitle}>{current.name}</div>
+                      <div className={styles.rectSub}>{current.scientific}</div>
+                    </div>
+                    <div className={styles.infoRect}>
+                      <div className={styles.rectTitle}>{strings.sizeLabel}</div>
+                      <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
+                    </div>
                   </div>
-                  <div className={styles.statusBadge}>{current.status}</div>
+
+                  <div className={styles.circleWrap} ref={circleWrapRef}>
+                    <div className={styles.circle} ref={cardRef}>
+                      <div className={styles.circleInner} ref={imageRef}>
+                        <FishPhoto
+                          src={currentPhoto}
+                          alt={current.name}
+                          onPickPhoto={() => photoInputRef.current?.click()}
+                        />
+                      </div>
+                      <div className={styles.statusBadge}>{current.status}</div>
+                    </div>
+                  </div>
+
+                  {/* Hidden file input for photo picking */}
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePickPhoto}
+                    style={{ display: 'none' }}
+                    aria-hidden="true"
+                  />
+
+                  <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
+                    <div className={styles.infoRect}>
+                      <div className={styles.rectTitle}>{strings.iucnLabel}</div>
+                      <div className={styles.rectSub}>{current.conservation}</div>
+                    </div>
+                    <div className={styles.infoRect}>
+                      <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
+                      <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Hidden file input for photo picking */}
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePickPhoto}
-                style={{ display: 'none' }}
-                aria-hidden="true"
-              />
-
-              <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{strings.iucnLabel}</div>
-                  <div className={styles.rectSub}>{current.conservation}</div>
-                </div>
-                <div className={styles.infoRect}>
-                  <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
-                  <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
-                </div>
-              </div>
+              <button
+                className={styles.circleNav}
+                onClick={next}
+                aria-label={strings.nextSpecies}
+              >
+                <IconChevronRight size={16} color="#1a6b45" />
+              </button>
             </div>
-          </div>
 
-          <button
-            className={styles.circleNav}
-            onClick={next}
-            aria-label={strings.nextSpecies}
-          >
-            <IconChevronRight size={16} color="#1a6b45" />
-          </button>
-        </div>
-
-        {/* Add species button */}
-        <button className={styles.addBtn} onClick={() => navigate('/fish/add')}>
-          <IconPlus size={16} />
-          {strings.addSpecies}
-        </button>
+            {/* Add species button */}
+            <button className={styles.addBtn} onClick={() => navigate('/fish/add')}>
+              <IconPlus size={16} />
+              {strings.addSpecies}
+            </button>
+          </>
+        )}
 
       </div>
     </div>
