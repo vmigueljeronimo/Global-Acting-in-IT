@@ -6,7 +6,16 @@
       "Bash(node -e \"console.log\\(require\\('./node_modules/react-leaflet/package.json'\\).version\\)\")",
       "Bash(npx react-scripts *)",
       "Bash(node -e ' *)",
-      "Bash(ipconfig)"
+      "Bash(ipconfig)",
+      "Bash(netstat -ano)",
+      "Bash(npm start *)",
+      "Bash(echo \"started PID $!\")",
+      "Bash(npx localtunnel *)",
+      "Read(//tmp/**)",
+      "Bash(curl -s https://ipv4.icanhazip.com)",
+      "Bash(pkill -f localtunnel)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://humber-arboretum-app.loca.lt)",
+      "Bash(pkill -f \"react-scripts start\")"
     ]
   }
 }
