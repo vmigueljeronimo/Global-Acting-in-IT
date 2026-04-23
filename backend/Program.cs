@@ -1,8 +1,8 @@
 using Lab.Model;
 using Lab.Services;
+using Lab.Seeder;
 using Lab.Endpoints;
 using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,11 +15,12 @@ builder.Services.AddDbContext<ArboretumDbContext>(options =>
 
 // --- 2. Register Services ---
 builder.Services.AddScoped<ArboretumService>();
-builder.Services.AddScoped<MonitoringService>();
-builder.Services.AddScoped<UserService>();
+//builder.Services.AddScoped<MonitoringService>();
+//builder.Services.AddScoped<UserService>();
 
 // --- 3. OpenAPI/Swagger ---
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer(); // Discovers and exposes API endpoints
+builder.Services.AddSwaggerGen();           // Adds the Swagger generator to the services
 
 var app = builder.Build();
 
@@ -37,20 +38,21 @@ using (var scope = app.Services.CreateScope())
 }
 
 // --- 5. Middleware Pipeline ---
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
+// The API documentation middleware is moved outside the development check
+// to ensure it is accessible when running in a container.
+app.UseSwagger();       // Serves the generated swagger.json document
+app.UseSwaggerUI();     // Serves the interactive Swagger UI
 
 app.UseHttpsRedirection();
 
+//demo entry points
+app.MapGet("/hello", () => "Hello World!");
+app.MapGet("/hello/{name}", (string name) => $"Hello {name}!");
+
 // --- 6. Map the grouped Endpoints ---
 app.MapArboretumEndpoints();
-app.MapUserEndpoints();
-app.MapMonitoringEndpoints();
+//app.MapUserEndpoints();
+//app.MapMonitoringEndpoints();
 
-// Simple demo route
-app.MapGet("/hello", () => "Hello World!");
 
 app.Run();
