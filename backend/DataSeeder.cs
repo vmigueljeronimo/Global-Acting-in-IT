@@ -37,12 +37,12 @@ public static class DataSeeder
 
             var elements = new List<LandscapeElement>
             {
-                new LandscapeElement { ElementName = "Main Koi Pond", Latitude = 48.2082m, Longitude = 16.3738m, QRCodeToken = "POND-001", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[0], fishes[1] } },
-                new LandscapeElement { ElementName = "Oak Grove", Latitude = 48.2083m, Longitude = 16.3739m, QRCodeToken = "GROVE-001", TreeSpecies = new List<TreeSpecies> { trees[0] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Pine Forest", Latitude = 48.2084m, Longitude = 16.3740m, QRCodeToken = "FOREST-001", TreeSpecies = new List<TreeSpecies> { trees[1] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Lily Pond", Latitude = 48.2085m, Longitude = 16.3741m, QRCodeToken = "POND-002", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[2], fishes[5] } },
-                new LandscapeElement { ElementName = "Birch Walk", Latitude = 48.2086m, Longitude = 16.3742m, QRCodeToken = "WALK-001", TreeSpecies = new List<TreeSpecies> { trees[2] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Zen Garden", Latitude = 48.2087m, Longitude = 16.3743m, QRCodeToken = "GARDEN-001", TreeSpecies = new List<TreeSpecies> { trees[3], trees[5] }, FishSpecies = new List<FishSpecies>() }
+                new LandscapeElement { ElementName = "Main Koi Pond", Latitude = 43.727880m, Longitude = -79.601773m, QRCodeToken = "POND-001", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[0], fishes[1] } },
+                new LandscapeElement { ElementName = "Oak Grove", Latitude = 43.726534m, Longitude = -79.612134m, QRCodeToken = "GROVE-001", TreeSpecies = new List<TreeSpecies> { trees[0] }, FishSpecies = new List<FishSpecies>() },
+                new LandscapeElement { ElementName = "Pine Forest", Latitude = 43.723495m, Longitude = -79.611054m, QRCodeToken = "FOREST-001", TreeSpecies = new List<TreeSpecies> { trees[1] }, FishSpecies = new List<FishSpecies>() },
+                new LandscapeElement { ElementName = "Rexdale Pond", Latitude = 43.725717m, Longitude = -79.608475m, QRCodeToken = "POND-002", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[2], fishes[5] } },
+                new LandscapeElement { ElementName = "Birch Walk", Latitude = 43.725603m, Longitude = -79.604858m, QRCodeToken = "WALK-001", TreeSpecies = new List<TreeSpecies> { trees[2] }, FishSpecies = new List<FishSpecies>() },
+                new LandscapeElement { ElementName = "Zen Garden", Latitude = 43.727561m, Longitude = -79.616871m, QRCodeToken = "GARDEN-001", TreeSpecies = new List<TreeSpecies> { trees[3], trees[5] }, FishSpecies = new List<FishSpecies>() }
             };
 
             var indicators = new List<AnalyticsIndicator>
@@ -50,7 +50,7 @@ public static class DataSeeder
                 // 3 Main Indicator Groups with 6 distinct sensor values each
                 new AnalyticsIndicator { TemperatureValue = 22.5f, MoistureValue = 45.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
                 new AnalyticsIndicator { TemperatureValue = 18.0f, MoistureValue = 30.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
-                new AnalyticsIndicator { TemperatureValue = 20.0f, MoistureValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Lily Pond Environment" }
+                new AnalyticsIndicator { TemperatureValue = 20.0f, MoistureValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
             };
 
             var sensors = new List<IotSensor>
@@ -71,13 +71,13 @@ public static class DataSeeder
                 new IotSensor { SensorName = "Grove Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
                 new IotSensor { SensorName = "Grove Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
 
-                // All 6 physical sensors linked to Indicator Group 3 (Lily Pond)
-                new IotSensor { SensorName = "Lily Pond Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
-                new IotSensor { SensorName = "Lily Pond Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
-                new IotSensor { SensorName = "Lily Pond Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
-                new IotSensor { SensorName = "Lily Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
-                new IotSensor { SensorName = "Lily Pond Light", SensorType = "Light", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
-                new IotSensor { SensorName = "Lily Pond Humidity", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] }
+                // All 6 physical sensors linked to Indicator Group 3 (Rexdale Pond)
+                new IotSensor { SensorName = "Rexdale Pond Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Light", SensorType = "Light", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Humidity", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] }
             };
 
             var alerts = new List<Alert>
