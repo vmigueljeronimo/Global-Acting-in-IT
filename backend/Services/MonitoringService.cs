@@ -14,10 +14,10 @@ public class MonitoringService
 
     // --- IoT Sensor Logic ---
     public async Task<List<IotSensor>> GetAllSensorsAsync() 
-        => await _db.IotSensors.Include(s => s.LandscapeElement).ToListAsync();
+        => await _db.IotSensors.Include(s => s.LandscapeElement).Include(s => s.AnalyticsIndicator).ToListAsync();
 
     public async Task<IotSensor?> GetSensorByIdAsync(int id) 
-        => await _db.IotSensors.Include(s => s.LandscapeElement).FirstOrDefaultAsync(s => s.SensorID == id);
+        => await _db.IotSensors.Include(s => s.LandscapeElement).Include(s => s.AnalyticsIndicator).FirstOrDefaultAsync(s => s.SensorID == id);
 
     public async Task<IotSensor> RegisterSensorAsync(IotSensor newSensor)
     {
@@ -27,6 +27,21 @@ public class MonitoringService
     }
 
     // ---AnalyticsIndicator Logic---
+    public async Task<List<AnalyticsIndicator>> GetAllIndicatorsAsync()
+    {
+        return await _db.AnalyticsIndicators
+            .Include(a => a.IotSensors)
+            .OrderByDescending(a => a.Timestamp)
+            .ToListAsync();
+    }
+
+    public async Task<AnalyticsIndicator?> GetIndicatorByIdAsync(int id)
+    {
+        return await _db.AnalyticsIndicators
+            .Include(a => a.IotSensors)
+            .FirstOrDefaultAsync(a => a.IndicatorID == id);
+    }
+
     public async Task<List<AnalyticsIndicator>> GetSensorReadingsAsync(int sensorId)
     {
         return await _db.AnalyticsIndicators
