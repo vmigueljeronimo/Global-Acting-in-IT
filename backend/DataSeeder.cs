@@ -55,13 +55,29 @@ public static class DataSeeder
 
             var sensors = new List<IotSensor>
             {
-                // All 6 physical sensors linked to Indicator Group 1
+                // All 6 physical sensors linked to Indicator Group 1 (Main Koi Pond)
                 new IotSensor { SensorName = "Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "Air Quality Sensor", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
-                new IotSensor { SensorName = "Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] }
+                new IotSensor { SensorName = "Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+
+                // All 6 physical sensors linked to Indicator Group 2 (Oak Grove)
+                new IotSensor { SensorName = "Grove Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+
+                // All 6 physical sensors linked to Indicator Group 3 (Lily Pond)
+                new IotSensor { SensorName = "Lily Pond Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Lily Pond Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Lily Pond Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Lily Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Lily Pond Light", SensorType = "Light", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Lily Pond Humidity", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] }
             };
 
             var alerts = new List<Alert>
