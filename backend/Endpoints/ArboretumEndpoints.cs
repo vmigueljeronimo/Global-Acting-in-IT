@@ -22,5 +22,32 @@ public static class ArboretumEndpoints
 
             return Results.Created($"/api/arboretum/fish/{created.SpeciesID}", created);
         });
+
+        // --- Tree Endpoints ---
+        group.MapGet("/trees", async (ArboretumService service) => 
+            await service.GetAllTreesAsync());
+
+        group.MapGet("/trees/{id:int}", async (int id, ArboretumService service) =>
+            await service.GetTreeByIdAsync(id) is { } tree ? Results.Ok(tree) : Results.NotFound());
+
+        group.MapPost("/trees", async (TreeSpecies tree, ArboretumService service) =>
+        {
+            var created = await service.CreateTreeAsync(tree);
+
+            return Results.Created($"/api/arboretum/trees/{created.SpeciesID}", created);
+        });
+
+        // --- Landscape Element Endpoints ---
+        group.MapGet("/elements", async (ArboretumService service) => 
+            await service.GetAllElementsAsync());
+
+        group.MapGet("/elements/{id:int}", async (int id, ArboretumService service) =>
+            await service.GetElementByIdAsync(id) is { } element ? Results.Ok(element) : Results.NotFound());
+
+        group.MapPost("/elements", async (LandscapeElement element, ArboretumService service) =>
+        {
+            var created = await service.CreateElementAsync(element);
+            return Results.Created($"/api/arboretum/elements/{created.ElementID}", created);
+        });
     }
 }
