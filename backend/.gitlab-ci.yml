@@ -12,20 +12,34 @@ build_api:
   services:
     - docker:24.0.5-dind
   variables:
-      # This tells the docker client to talk to the 'dind' service directly
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   script:
     # 1. Login to pull base images from dhi.io
     - echo "$DHI_PASSWORD" | docker login dhi.io -u "$DHI_USER" --password-stdin
+    
     # 2. Login to push finished image to project registry
     - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
-    - docker build -t $CI_REGISTRY_IMAGE:latest .
-    - docker push $CI_REGISTRY_IMAGE:latest
+    
+    # 3. Build and push using the branch name (SLUG) as the tag.
+    # This prevents sub-branches from overwriting the "latest" image.
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+    
+    # 4. Only if we are on main, also tag and push it as "latest".
+    # This is the version the API server actually uses.
+    - |
+      if [ "$CI_COMMIT_BRANCH" == "main" ]; then
+        docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG $CI_REGISTRY_IMAGE:latest
+        docker push $CI_REGISTRY_IMAGE:latest
+      fi
 
 deploy_infrastructure:
   stage: deploy
   image: alpine:latest
+  # Only run this job on the main branch
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
   before_script:
     - apk add sshpass openssh-client
   script:
