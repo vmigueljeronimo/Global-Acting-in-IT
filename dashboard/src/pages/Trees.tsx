@@ -1,36 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
 import { useTheme } from '../context/ThemeContext';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { TreePine, CheckCircle, AlertTriangle, AlertCircle } from 'lucide-react';
+import { TreePine, Leaf } from 'lucide-react';
 
-// ---------- Tree Data ----------
-interface Tree {
+interface TreeSpeciesItem {
   id: number;
   name: string;
-  species: string;
-  status: 'healthy' | 'attention' | 'critical';
-  pos: [number, number];
-  height: number;
-  age: number;
-  lastCheck: string;
+  scientific: string;
+  habitat: string;
+  description: string;
 }
 
-const trees: Tree[] = [
-  { id: 1,  name: "Oak A",      species: "Quercus robur",       status: "healthy",   pos: [43.7318, -79.6210], height: 18, age: 45, lastCheck: "2025-04-10" },
-  { id: 2,  name: "Maple B",    species: "Acer saccharum",      status: "attention", pos: [43.7315, -79.6185], height: 14, age: 30, lastCheck: "2025-04-11" },
-  { id: 3,  name: "Birch C",    species: "Betula pendula",      status: "healthy",   pos: [43.7305, -79.6165], height: 11, age: 20, lastCheck: "2025-04-12" },
-  { id: 4,  name: "Elm D",      species: "Ulmus minor",         status: "critical",  pos: [43.7290, -79.6145], height: 16, age: 60, lastCheck: "2025-04-09" },
-  { id: 5,  name: "Pine E",     species: "Pinus sylvestris",    status: "healthy",   pos: [43.7278, -79.6175], height: 22, age: 55, lastCheck: "2025-04-13" },
-  { id: 6,  name: "Beech F",    species: "Fagus sylvatica",     status: "attention", pos: [43.7265, -79.6155], height: 17, age: 38, lastCheck: "2025-04-10" },
-  { id: 7,  name: "Willow G",   species: "Salix babylonica",    status: "healthy",   pos: [43.7255, -79.6125], height: 12, age: 25, lastCheck: "2025-04-12" },
-  { id: 8,  name: "Cedar H",    species: "Thuja occidentalis",  status: "healthy",   pos: [43.7270, -79.6110], height: 9,  age: 18, lastCheck: "2025-04-11" },
-  { id: 9,  name: "Spruce I",   species: "Picea abies",         status: "attention", pos: [43.7285, -79.6105], height: 20, age: 42, lastCheck: "2025-04-10" },
-  { id: 10, name: "Linden J",   species: "Tilia cordata",       status: "healthy",   pos: [43.7300, -79.6120], height: 15, age: 33, lastCheck: "2025-04-13" },
-  { id: 11, name: "Ash K",      species: "Fraxinus excelsior",  status: "critical",  pos: [43.7308, -79.6195], height: 19, age: 50, lastCheck: "2025-04-09" },
-  { id: 12, name: "Hornbeam L", species: "Carpinus betulus",    status: "healthy",   pos: [43.7245, -79.6140], height: 10, age: 22, lastCheck: "2025-04-13" },
-];
+interface MapPin {
+  id: number;
+  name: string;
+  pos: [number, number];
+}
+
+const treeMarkerIcon = L.divIcon({
+  className: '',
+  html: `<div style="width:32px;height:32px;background:#dcfce7;border-radius:50%;border:2px solid #16a34a;box-shadow:0 2px 8px rgba(22,163,74,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;">🌳</div>`,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+  popupAnchor: [0, -20],
+});
 
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
@@ -203,44 +198,30 @@ const arboretumBoundary: [number, number][] = [
   [43.7325627, -79.625745],
 ];
 
-const shapeIcon: Record<string, (c: string) => string> = {
-  healthy:   (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="13" r="12" fill="${c}" stroke="#fff" stroke-width="1.5"/><polyline points="7,13 11,17 19,9" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  attention: (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,1 24,7 24,19 13,25 2,19 2,7" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><line x1="13" y1="9" x2="13" y2="15" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="13" cy="18" r="1.5" fill="#fff"/></svg>`,
-  critical:  (c) => `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="13,2 25,24 1,24" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><line x1="10" y1="14" x2="16" y2="21" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><line x1="16" y1="14" x2="10" y2="21" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-};
-
-const makeIcon = (status: string, color: string) => L.divIcon({
-  className: "",
-  html: `<div style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35))">${shapeIcon[status](color)}</div>`,
-  iconSize: [26, 26],
-  iconAnchor: [13, 13],
-  popupAnchor: [0, -15],
-});
-
-const statusColor: Record<string, string> = {
-  healthy: "#22c55e",
-  attention: "#f97316",
-  critical: "#ef4444",
-};
-
-const statusBg: Record<string, string> = {
-  healthy: "#f0fdf4",
-  attention: "#fff7ed",
-  critical: "#fef2f2",
-};
-
-const statusText: Record<string, string> = {
-  healthy: "#15803d",
-  attention: "#c2410c",
-  critical: "#b91c1c",
-};
-
-function ResetViewButton() {
+function FitBoundsToMarkers({ positions }: { positions: [number, number][] }) {
   const map = useMap();
+  useEffect(() => {
+    if (positions.length === 0) return;
+    if (positions.length === 1) {
+      map.setView(positions[0], 15);
+    } else {
+      map.fitBounds(L.latLngBounds(positions), { padding: [50, 50], maxZoom: 17 });
+    }
+  }, [map, positions.map(p => p.join(',')).join('|')]);
+  return null;
+}
+
+function ResetViewButton({ positions }: { positions: [number, number][] }) {
+  const map = useMap();
+  const handleReset = () => {
+    if (positions.length === 0) { map.setView(mapCenter, 15); return; }
+    if (positions.length === 1) { map.setView(positions[0], 15); return; }
+    map.fitBounds(L.latLngBounds(positions), { padding: [50, 50], maxZoom: 17 });
+  };
   return (
     <div style={{ position: "absolute", bottom: 20, right: 10, zIndex: 400 }}>
       <button
-        onClick={() => map.setView(mapCenter, 15)}
+        onClick={handleReset}
         style={{
           background: "#fff", border: "1px solid #e5e7eb",
           borderRadius: 8, padding: "7px 12px",
@@ -255,17 +236,17 @@ function ResetViewButton() {
   );
 }
 
-// ---------- Summary Counts ----------
-function getSummary(trees: Tree[]) {
-  return {
-    total: trees.length,
-    healthy: trees.filter(t => t.status === "healthy").length,
-    attention: trees.filter(t => t.status === "attention").length,
-    critical: trees.filter(t => t.status === "critical").length,
-  };
-}
+const habitatColor: Record<string, string> = {
+  Forest:   "#16a34a",
+  Riparian: "#0ea5e9",
+  Garden:   "#f97316",
+};
+const habitatBg: Record<string, string> = {
+  Forest:   "#f0fdf4",
+  Riparian: "#e0f2fe",
+  Garden:   "#fff7ed",
+};
 
-// ---------- Component ----------
 const Trees: React.FC = () => {
   const { dark } = useTheme();
   const card = dark ? "#1f2937" : "#fff";
@@ -273,52 +254,68 @@ const Trees: React.FC = () => {
   const pageBg = dark ? "#111827" : "#f5f6fa";
   const textPrimary = dark ? "#f9fafb" : "#111";
   const textSecondary = dark ? "#9ca3af" : "#6b7280";
+
+  const [species, setSpecies] = useState<TreeSpeciesItem[]>([]);
+  const [mapPins, setMapPins] = useState<MapPin[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'healthy' | 'attention' | 'critical'>('all');
-  const [statusOpen, setStatusOpen] = useState(false);
-  const [sortCol, setSortCol] = useState<keyof Tree | null>(null);
+  const [sortCol, setSortCol] = useState<keyof TreeSpeciesItem | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const statusOrder = { healthy: 0, attention: 1, critical: 2 };
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/arboretum/trees')
+        .then(r => r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`)),
+      fetch('/api/arboretum/elements')
+        .then(r => r.ok ? r.json() : []),
+    ])
+      .then(([treesData, elementsData]) => {
+        if (Array.isArray(treesData)) {
+          setSpecies(treesData.map(t => ({
+            id: t.speciesID,
+            name: t.commonName,
+            scientific: t.scientificName,
+            habitat: t.habitatType || 'Unknown',
+            description: t.description,
+          })));
+        }
+        if (Array.isArray(elementsData)) {
+          setMapPins(elementsData.map((el: any) => ({
+            id: el.elementID,
+            name: el.elementName,
+            pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
+          })));
+        }
+      })
+      .catch(err => console.error('Failed to fetch tree data from backend:', err))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const handleSort = (col: keyof Tree) => {
+  const habitatCounts = species.reduce<Record<string, number>>((acc, s) => {
+    acc[s.habitat] = (acc[s.habitat] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const handleSort = (col: keyof TreeSpeciesItem) => {
     if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortCol(col); setSortDir('asc'); }
   };
 
-  const filteredTrees = trees
-    .filter(tree => {
-      const matchesStatus = statusFilter === 'all' || tree.status === statusFilter;
+  const filteredSpecies = species
+    .filter(s => {
       const q = search.toLowerCase();
-      const matchesSearch = !q ||
-        tree.name.toLowerCase().includes(q) ||
-        tree.species.toLowerCase().includes(q) ||
-        tree.status.toLowerCase().includes(q) ||
-        tree.lastCheck.includes(q) ||
-        String(tree.height).includes(q) ||
-        String(tree.age).includes(q);
-      return matchesStatus && matchesSearch;
+      return !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.scientific.toLowerCase().includes(q) ||
+        s.habitat.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q);
     })
     .sort((a, b) => {
       if (!sortCol) return 0;
-      let av: string | number = sortCol === 'status' ? statusOrder[a.status] : a[sortCol] as string | number;
-      let bv: string | number = sortCol === 'status' ? statusOrder[b.status] : b[sortCol] as string | number;
-      if (av < bv) return sortDir === 'asc' ? -1 : 1;
-      if (av > bv) return sortDir === 'asc' ? 1 : -1;
+      if (a[sortCol] < b[sortCol]) return sortDir === 'asc' ? -1 : 1;
+      if (a[sortCol] > b[sortCol]) return sortDir === 'asc' ? 1 : -1;
       return 0;
     });
-
-  const [visibleStatuses, setVisibleStatuses] = useState<Set<string>>(new Set(['healthy', 'attention', 'critical']));
-
-  const toggleStatus = (s: string) => {
-    setVisibleStatuses(prev => {
-      const next = new Set(prev);
-      next.has(s) ? next.delete(s) : next.add(s);
-      return next;
-    });
-  };
-
-  const summary = getSummary(trees);
 
   return (
     <div style={{ padding: "28px 28px 48px", background: pageBg, minHeight: "100vh" }}>
@@ -330,25 +327,6 @@ const Trees: React.FC = () => {
         padding: 18, marginBottom: 24,
         border: `1px solid ${cardBorder}`,
       }}>
-        {/* Map header with toggles */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-          {(["healthy", "attention", "critical"] as const).map(s => (
-            <button key={s} onClick={() => toggleStatus(s)} style={{
-              display: "flex", alignItems: "center", gap: 7, fontSize: 13,
-              padding: "6px 13px", borderRadius: 10, cursor: "pointer",
-              border: `1px solid ${visibleStatuses.has(s) ? statusColor[s] + "55" : (dark ? "#374151" : "#e5e7eb")}`,
-              background: visibleStatuses.has(s)
-                ? (dark ? ({ healthy: "#0a1f12", attention: "#1c0f04", critical: "#180404" }[s]) : statusBg[s])
-                : (dark ? "#1f2937" : "#fff"),
-              color: visibleStatuses.has(s) ? (dark ? ({ healthy: "#4ade80", attention: "#fb923c", critical: "#f87171" }[s]) : statusText[s]) : (dark ? "#6b7280" : "#6b7280"),
-              fontWeight: 600, transition: "all 0.15s",
-            }}>
-              <span style={{ transform: "scale(0.82)", transformOrigin: "center", display: "inline-flex", opacity: visibleStatuses.has(s) ? 1 : 0.4 }} dangerouslySetInnerHTML={{ __html: `<div style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.25))">${shapeIcon[s](statusColor[s])}</div>` }} />
-              <span style={{ textTransform: "capitalize" }}>{s}</span>
-              <span style={{ fontSize: 11, opacity: 0.6 }}>({summary[s as keyof typeof summary]})</span>
-            </button>
-          ))}
-        </div>
         <style>{`.leaflet-tile-pane { filter: brightness(1.1) saturate(0.85) contrast(0.88); }`}</style>
         <MapContainer center={mapCenter} zoom={15}
           style={{ width: "100%", height: "500px", borderRadius: "14px" }}>
@@ -356,70 +334,67 @@ const Trees: React.FC = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Wikimedia'
             url="https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}{r}.png"
           />
-          <ResetViewButton />
+          <FitBoundsToMarkers positions={mapPins.map(p => p.pos)} />
+          <ResetViewButton positions={mapPins.map(p => p.pos)} />
           <Polygon
             positions={arboretumBoundary}
             pathOptions={{
-              color: "#16a34a",
-              weight: 1,
-              dashArray: "6 4",
-              fillColor: "#22c55e",
-              fillOpacity: 0.15,
+              color: "#16a34a", weight: 1, dashArray: "6 4",
+              fillColor: "#22c55e", fillOpacity: 0.15,
             }}
           />
-          {trees.filter(t => visibleStatuses.has(t.status)).map(tree => (
-            <Marker key={tree.id} position={tree.pos} icon={makeIcon(tree.status, statusColor[tree.status])}>
+          {mapPins.map(pin => (
+            <Marker key={pin.id} position={pin.pos} icon={treeMarkerIcon}>
               <Popup>
-                <div style={{ fontSize: 13, minWidth: 140 }}>
-                  <div style={{ fontWeight: 700, marginBottom: 2 }}>{tree.name}</div>
-                  <div style={{ color: "#6b7280", fontStyle: "italic", marginBottom: 4 }}>{tree.species}</div>
-                  <div style={{
-                    display: "inline-block", padding: "2px 8px", borderRadius: 20,
-                    background: statusBg[tree.status], color: statusText[tree.status],
-                    fontSize: 11, fontWeight: 600, textTransform: "capitalize", marginBottom: 4
-                  }}>{tree.status}</div>
-                  <div style={{ color: "#555", fontSize: 12 }}>
-                    Height: {tree.height}m · Age: {tree.age}y<br/>
-                    Last check: {tree.lastCheck}
-                  </div>
+                <div style={{ fontSize: 13, minWidth: 130 }}>
+                  <div style={{ fontWeight: 700, marginBottom: 2 }}>{pin.name}</div>
                 </div>
               </Popup>
             </Marker>
           ))}
         </MapContainer>
-
       </div>
 
-      {/* Summary Stats */}
+      {/* Summary Cards */}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
-        {[
-          { label: "Total Trees",      value: summary.total,     color: "#3b82f6", bg: "#eff6ff", darkBg: "#1e3a5f", icon: <TreePine size={22} color="#3b82f6" /> },
-          { label: "Healthy",          value: summary.healthy,   color: "#22c55e", bg: "#f0fdf4", darkBg: "#14532d", icon: <CheckCircle size={22} color="#22c55e" /> },
-          { label: "Needs Attention",  value: summary.attention, color: "#f97316", bg: "#fff7ed", darkBg: "#431407", icon: <AlertTriangle size={22} color="#f97316" /> },
-          { label: "Critical",         value: summary.critical,  color: "#ef4444", bg: "#fef2f2", darkBg: "#450a0a", icon: <AlertCircle size={22} color="#ef4444" /> },
-        ].map(stat => (
-          <div key={stat.label} style={{
-            background: dark ? stat.darkBg : stat.bg, borderRadius: 14, flex: "1 1 0", minWidth: 120,
-            padding: "16px 20px", display: "flex", alignItems: "center", gap: 14,
-            border: `1.5px solid ${stat.color}${dark ? "99" : "55"}`
-          }}>
-            {stat.icon}
-            <div>
-              <div style={{ fontSize: 26, fontWeight: 700, color: stat.color, lineHeight: 1 }}>{stat.value}</div>
-              <div style={{ fontSize: 13, color: textSecondary, marginTop: 3 }}>{stat.label}</div>
-            </div>
+        <div style={{
+          background: dark ? "#1e3a5f" : "#eff6ff", borderRadius: 14, flex: "1 1 0", minWidth: 120,
+          padding: "16px 20px", display: "flex", alignItems: "center", gap: 14,
+          border: `1.5px solid #3b82f655`,
+        }}>
+          <TreePine size={22} color="#3b82f6" />
+          <div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: "#3b82f6", lineHeight: 1 }}>{species.length}</div>
+            <div style={{ fontSize: 13, color: textSecondary, marginTop: 3 }}>Total Species</div>
           </div>
-        ))}
+        </div>
+        {Object.entries(habitatCounts).map(([habitat, count]) => {
+          const color = habitatColor[habitat] ?? "#6b7280";
+          return (
+            <div key={habitat} style={{
+              background: dark ? "#1f2937" : (habitatBg[habitat] ?? "#f9fafb"),
+              borderRadius: 14, flex: "1 1 0", minWidth: 120,
+              padding: "16px 20px", display: "flex", alignItems: "center", gap: 14,
+              border: `1.5px solid ${color}55`,
+            }}>
+              <Leaf size={22} color={color} />
+              <div>
+                <div style={{ fontSize: 26, fontWeight: 700, color, lineHeight: 1 }}>{count}</div>
+                <div style={{ fontSize: 13, color: textSecondary, marginTop: 3 }}>{habitat}</div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Tree List Table */}
+      {/* Species Table */}
       <div style={{
         background: card, borderRadius: 14,
         boxShadow: "0 2px 12px rgba(0,0,0,0.04)", overflow: "hidden",
         border: `1px solid ${cardBorder}`,
       }}>
         <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 600, color: textPrimary, marginRight: "auto" }}>All Trees</span>
+          <span style={{ fontWeight: 600, color: textPrimary, marginRight: "auto" }}>Tree Species</span>
           <input
             type="text"
             placeholder="Search…"
@@ -427,107 +402,80 @@ const Trees: React.FC = () => {
             onChange={e => setSearch(e.target.value)}
             style={{
               border: `1px solid ${dark ? "#4b5563" : "#e5e7eb"}`, borderRadius: 8, padding: "5px 11px",
-              fontSize: 13, outline: "none", width: 200, color: textPrimary,
+              fontSize: 13, outline: "none", width: 220, color: textPrimary,
               background: dark ? "#374151" : "#f9fafb"
             }}
           />
-          <div style={{ position: "relative" }}>
-            <button
-              onClick={() => setStatusOpen(o => !o)}
-              style={{
-                border: `1px solid ${dark ? "#4b5563" : "#e5e7eb"}`, borderRadius: 8, padding: "5px 11px",
-                fontSize: 13, background: dark ? "#374151" : "#f9fafb", cursor: "pointer", display: "flex",
-                alignItems: "center", gap: 6, color: textPrimary, outline: "none"
-              }}
-            >
-              {statusFilter !== 'all' && (
-                <span style={{
-                  width: 8, height: 8, borderRadius: "50%", display: "inline-block",
-                  background: statusColor[statusFilter]
-                }} />
-              )}
-              {statusFilter === 'all' ? 'Status' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
-              <span style={{ fontSize: 10, opacity: 0.5 }}>▼</span>
-            </button>
-            {statusOpen && (
-              <div style={{
-                position: "absolute", top: "calc(100% + 4px)", right: 0, zIndex: 100,
-                background: dark ? "#1f2937" : "#fff", border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10,
-                boxShadow: "0 4px 16px rgba(0,0,0,0.08)", overflow: "hidden", minWidth: 140
-              }}>
-                {([['all', 'All', ''], ['healthy', 'Healthy', statusColor.healthy], ['attention', 'Attention', statusColor.attention], ['critical', 'Critical', statusColor.critical]] as [typeof statusFilter, string, string][]).map(([val, label, color]) => (
-                  <div
-                    key={val}
-                    onClick={() => { setStatusFilter(val); setStatusOpen(false); }}
-                    style={{
-                      padding: "9px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: 8,
-                      fontSize: 13, background: statusFilter === val ? (dark ? "#374151" : "#f9fafb") : (dark ? "#1f2937" : "#fff"),
-                      fontWeight: statusFilter === val ? 600 : 400, color: textPrimary
-                    }}
-                    onMouseEnter={e => (e.currentTarget.style.background = dark ? "#374151" : "#f3f4f6")}
-                    onMouseLeave={e => (e.currentTarget.style.background = statusFilter === val ? (dark ? "#374151" : "#f9fafb") : (dark ? "#1f2937" : "#fff"))}
-                  >
-                    {color && <span style={{ width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 }} />}
-                    {label}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-          <thead>
-            <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
-              {([["Tree","name"],["Height","height"],["Age","age"],["Status","status"],["Last Check","lastCheck"]] as [string, keyof Tree][]).map(([label, col]) => (
-                <th key={col} onClick={() => handleSort(col)} style={{
-                  padding: "10px 16px", textAlign: "left", fontWeight: 600,
-                  color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280", fontSize: 12,
-                  cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
-                }}>
-                  {label}
-                  <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
-                    {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredTrees.map((tree, i) => (
-              <tr
-                key={tree.id}
-                style={{ background: i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa"), transition: "background 0.12s" }}
-                onMouseEnter={e => (e.currentTarget.style.background = dark ? "#2d3f52" : "#f0f7ff")}
-                onMouseLeave={e => (e.currentTarget.style.background = i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa"))}
-              >
-                {/* Colored status bar + name + species */}
-                <td style={{ padding: 0 }}>
-                  <div style={{ display: "flex", alignItems: "stretch" }}>
-                    <div style={{ width: 4, background: statusColor[tree.status], borderRadius: "2px 0 0 2px", flexShrink: 0 }} />
-                    <div style={{ padding: "11px 16px" }}>
-                      <div style={{ fontWeight: 600, color: textPrimary }}>{tree.name}</div>
-                      <div style={{ fontSize: 12, color: textSecondary, fontStyle: "italic", marginTop: 2 }}>{tree.species}</div>
-                    </div>
-                  </div>
-                </td>
-                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.height} m</td>
-                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.age} y</td>
-                <td style={{ padding: "11px 16px" }}>
-                  <span style={{
-                    display: "inline-flex", alignItems: "center", gap: 6,
-                    padding: "3px 10px", borderRadius: 20, fontSize: 12,
-                    background: statusBg[tree.status], color: statusText[tree.status], fontWeight: 600,
-                    textTransform: "capitalize",
+        {loading ? (
+          <div style={{ padding: "24px", textAlign: "center", color: textSecondary, fontSize: 13 }}>
+            Loading tree data…
+          </div>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead>
+              <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
+                {([
+                  ["Species",         "name"],
+                  ["Scientific Name", "scientific"],
+                  ["Habitat",         "habitat"],
+                  ["Description",     "description"],
+                ] as [string, keyof TreeSpeciesItem][]).map(([label, col]) => (
+                  <th key={col} onClick={() => handleSort(col)} style={{
+                    padding: "10px 16px", textAlign: "left", fontWeight: 600,
+                    color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280",
+                    fontSize: 12, cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
                   }}>
-                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: statusColor[tree.status], display: "inline-block" }} />
-                    {tree.status}
-                  </span>
-                </td>
-                <td style={{ padding: "11px 16px", color: textSecondary }}>{tree.lastCheck}</td>
+                    {label}
+                    <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
+                      {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
+                    </span>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filteredSpecies.map((s, i) => {
+                const color = habitatColor[s.habitat] ?? "#6b7280";
+                const rowBg = i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa");
+                return (
+                  <tr
+                    key={s.id}
+                    style={{ background: rowBg, transition: "background 0.12s" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = dark ? "#2d3f52" : "#f0f7ff")}
+                    onMouseLeave={e => (e.currentTarget.style.background = rowBg)}
+                  >
+                    <td style={{ padding: 0 }}>
+                      <div style={{ display: "flex", alignItems: "stretch" }}>
+                        <div style={{ width: 4, background: color, borderRadius: "2px 0 0 2px", flexShrink: 0 }} />
+                        <div style={{ padding: "11px 16px" }}>
+                          <div style={{ fontWeight: 600, color: textPrimary }}>{s.name}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: "11px 16px", color: textSecondary, fontStyle: "italic", fontSize: 13 }}>
+                      {s.scientific}
+                    </td>
+                    <td style={{ padding: "11px 16px" }}>
+                      <span style={{
+                        display: "inline-flex", alignItems: "center", gap: 5,
+                        padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                        background: dark ? "#1f2937" : (habitatBg[s.habitat] ?? "#f9fafb"),
+                        color,
+                        border: `1px solid ${color}44`,
+                      }}>
+                        {s.habitat}
+                      </span>
+                    </td>
+                    <td style={{ padding: "11px 16px", color: textSecondary, fontSize: 13 }}>
+                      {s.description}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

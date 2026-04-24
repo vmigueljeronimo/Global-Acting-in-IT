@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Droplets, Activity, Thermometer, Eye, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
@@ -6,6 +6,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
+
 const waterIcon = L.divIcon({
   className: '',
   html: `<div style="width:36px;height:36px;background:#dbeafe;border-radius:50%;border:1.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
@@ -18,21 +19,11 @@ const waterIcon = L.divIcon({
   popupAnchor: [0, -22],
 });
 
-// pH deviation from ideal (7.0) mapped to 0–1 intensity
 function phToIntensity(ph: number): number {
   const deviation = Math.abs(ph - 7.0);
   return Math.min(deviation / 2.5, 1);
 }
 
-// [lat, lng, intensity]
-const heatPoints: [number, number, number][] = [
-  [43.727833, -79.601847, phToIntensity(7.2)],   // Humber Pond — normal
-  [43.726051, -79.609129, phToIntensity(8.7)],   // Garden Pond A — high pH
-  [43.72588562, -79.608536, phToIntensity(6.1)], // Garden Pond B — low pH
-  [43.7257383, -79.6080859, phToIntensity(7.0)], // Garden Pond C — perfect
-];
-
-// Humber Arboretum boundary — OSM way ID 32250420
 const arboretumBoundary: [number, number][] = [
   [43.7325627, -79.625745],
   [43.7327671, -79.6250173],
@@ -202,14 +193,30 @@ const arboretumBoundary: [number, number][] = [
   [43.7325627, -79.625745],
 ];
 
-function ResetViewButton() {
+function FitBoundsToMarkers({ positions }: { positions: [number, number][] }) {
   const map = useMap();
+  useEffect(() => {
+    if (positions.length === 0) return;
+    if (positions.length === 1) {
+      map.setView(positions[0], 15);
+    } else {
+      map.fitBounds(L.latLngBounds(positions), { padding: [50, 50], maxZoom: 17 });
+    }
+  }, [map, positions.map(p => p.join(',')).join('|')]);
+  return null;
+}
+
+function ResetViewButton({ positions }: { positions: [number, number][] }) {
+  const map = useMap();
+  const handleReset = () => {
+    if (positions.length === 0) { map.setView(mapCenter, 16); return; }
+    if (positions.length === 1) { map.setView(positions[0], 15); return; }
+    map.fitBounds(L.latLngBounds(positions), { padding: [50, 50], maxZoom: 17 });
+  };
   return (
-    <div style={{
-      position: "absolute", bottom: 20, right: 10, zIndex: 400,
-    }}>
+    <div style={{ position: "absolute", bottom: 20, right: 10, zIndex: 400 }}>
       <button
-        onClick={() => map.setView(mapCenter, 16)}
+        onClick={handleReset}
         style={{
           background: "#fff", border: "1px solid #e5e7eb",
           borderRadius: 8, padding: "7px 12px",
@@ -245,10 +252,14 @@ const gradientPresets = [
   },
 ];
 
-function HeatmapLayer({ gradient, dark }: { gradient: Record<number, string>; dark: boolean }) {
+function HeatmapLayer({ gradient, dark, points }: {
+  gradient: Record<number, string>;
+  dark: boolean;
+  points: [number, number, number][];
+}) {
   const map = useMap();
   useEffect(() => {
-    const heat = (L as any).heatLayer(heatPoints, {
+    const heat = (L as any).heatLayer(points, {
       radius: 60,
       blur: 40,
       maxZoom: 18,
@@ -256,31 +267,25 @@ function HeatmapLayer({ gradient, dark }: { gradient: Record<number, string>; da
       gradient,
     }).addTo(map);
     return () => { map.removeLayer(heat); };
-  }, [map, gradient, dark]);
+  }, [map, gradient, dark, points]);
   return null;
 }
 
-// ---------- Pond Data ----------
-const ponds = [
-  { name: "Humber Pond",    section: "",  type: "Constructed Stormwater", desc: "Main pond managing runoff from North Campus before it reaches the Humber River.", pos: [43.727833,    -79.601847]  as [number, number], ph: 7.2, oxygen: 6.8, temp: 21, turbidity: 10 },
-  { name: "Garden Ponds",   section: "A", type: "Ornamental",             desc: "Northern section of the Garden Ponds — ornamental water feature with goldfish.", pos: [43.726051,    -79.609129]  as [number, number], ph: 8.7, oxygen: 4.1, temp: 24, turbidity: 28 },
-  { name: "Garden Ponds",   section: "B", type: "Ornamental",             desc: "Central section of the Garden Ponds, connecting the northern and southern basins.", pos: [43.72588562,  -79.608536]  as [number, number], ph: 6.1, oxygen: 3.2, temp: 23, turbidity: 35 },
-  { name: "Garden Ponds",   section: "C", type: "Ornamental",             desc: "Southern section of the Garden Ponds, home to goldfish descended from pets released by the public.", pos: [43.7257383,   -79.6080859] as [number, number], ph: 7.0, oxygen: 7.5, temp: 20, turbidity: 8  },
-];
+interface Pond {
+  name: string;
+  section: string;
+  type: string;
+  desc: string;
+  pos: [number, number] | null;
+  ph: number | null;
+  oxygen: number | null;
+  temp: number | null;
+  turbidity: number | null;
+}
 
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
-// ---------- Sensor Data (mock) ----------
-const sensorData = {
-  pond: "Humber Pond",
-  alert: "Low oxygen levels detected (3.2 mg/L). Immediate attention required.",
-  ph: { value: 7.2, label: "Normal range", status: "ok" },
-  do2: { value: "3.2 mg/L", label: "Below threshold", status: "warn" },
-  temp: { value: "22°C", label: "Optimal", status: "ok" },
-  turbidity: { value: "12 NTU", label: "Acceptable", status: "ok" },
-};
-
-// Trend chart data (last 24h, mock)
+// Trend chart data — kept as mock until a time-series endpoint is available
 const trendData = [
   { day: "Mon", ph: 7.1, o2: 6.9, temp: 20 },
   { day: "Tue", ph: 7.3, o2: 6.4, temp: 21 },
@@ -306,7 +311,6 @@ function TrendChart({ dark }: { dark: boolean }) {
 
   return (
     <div>
-      {/* Toggle buttons */}
       <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
         {metrics.map(m => (
           <button key={m.key} onClick={() => setActive(a => ({ ...a, [m.key]: !a[m.key] }))} style={{
@@ -335,18 +339,15 @@ function TrendChart({ dark }: { dark: boolean }) {
               return [`${value}${m?.unit ?? ""}`, m?.label ?? name];
             }}
           />
-          {/* Safe range reference lines */}
           {active.ph   && <Line type="monotone" dataKey="ph"   stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 4, fill: "#3b82f6", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
           {active.o2   && <Line type="monotone" dataKey="o2"   stroke="#22c55e" strokeWidth={2.5} dot={{ r: 4, fill: "#22c55e", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
           {active.temp && <Line type="monotone" dataKey="temp" stroke="#f97316" strokeWidth={2.5} dot={{ r: 4, fill: "#f97316", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
         </LineChart>
       </ResponsiveContainer>
-
     </div>
   );
 }
 
-// ---------- Metric Card ----------
 interface MetricCardProps {
   icon: React.ReactNode;
   label: string;
@@ -373,7 +374,6 @@ function MetricCard({ icon, label, value, sub, warn, dark }: MetricCardProps) {
   );
 }
 
-// ---------- Main Component ----------
 const Water: React.FC = () => {
   const { dark } = useTheme();
   const card = dark ? "#1f2937" : "#fff";
@@ -381,7 +381,9 @@ const Water: React.FC = () => {
   const pageBg = dark ? "#111827" : "#f5f6fa";
   const textPrimary = dark ? "#f9fafb" : "#111";
   const textSecondary = dark ? "#9ca3af" : "#6b7280";
-  const [selectedPond] = useState("Central Pond");
+
+  const [ponds, setPonds] = useState<Pond[]>([]);
+  const [alerts, setAlerts] = useState<any[]>([]);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [sortCol, setSortCol] = useState<'name' | 'ph' | 'oxygen' | 'temp' | 'turbidity' | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -390,6 +392,94 @@ const Water: React.FC = () => {
     colorblind: { low: "#fde725", mid: "#31688e", high: "#440154" },
     contrast:   { low: "#000000", mid: "#ff6600", high: "#ffffff" },
   });
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/monitoring/indicators').then(r => r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`)),
+      fetch('/api/arboretum/elements').then(r => r.ok ? r.json() : []),
+    ])
+      .then(([indicators, elements]: [any[], any[]]) => {
+        // Build a lookup of elementID → position/name
+        const elementLookup = new Map(
+          elements.map(el => [el.elementID, {
+            name: el.elementName,
+            pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
+          }])
+        );
+
+        const newPonds: Pond[] = indicators.map(ind => {
+          // Resolve element position via the first linked sensor's elementID
+          const firstSensor = ind.iotSensors?.[0];
+          const elementID = firstSensor?.elementID ?? null;
+          const elementData = elementID !== null ? elementLookup.get(elementID) : null;
+
+          return {
+            name: ind.kpiCategory || `Indicator ${ind.indicatorID}`,
+            section: '',
+            type: 'Monitored',
+            desc: '',
+            pos: elementData?.pos ?? null,
+            ph:        ind.phValue          > 0 ? ind.phValue          : null,
+            oxygen:    ind.airQualityValue  > 0 ? ind.airQualityValue  : null,
+            temp:      ind.temperatureValue > 0 ? ind.temperatureValue : null,
+            turbidity: ind.humidityValue    > 0 ? ind.humidityValue    : null,
+          };
+        });
+
+        setPonds(newPonds);
+      })
+      .catch(err => console.error('Failed to fetch water data from backend:', err));
+
+    fetch('/api/monitoring/alerts')
+      .then(res => res.ok ? res.json() : [])
+      .then(data => setAlerts(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, []);
+
+  const heatPoints = useMemo(() =>
+    ponds
+      .filter(p => p.ph !== null && p.pos !== null)
+      .map(p => [p.pos![0], p.pos![1], phToIntensity(p.ph!)] as [number, number, number]),
+    [ponds]
+  );
+
+  const sensorData = useMemo(() => {
+    const pond = ponds.find(p => p.oxygen !== null && p.oxygen < 5) ?? ponds[0];
+    if (!pond) return null;
+    return {
+      pond: pond.name,
+      ph: {
+        value: pond.ph ?? '—',
+        label: pond.ph !== null ? (pond.ph >= 6.5 && pond.ph <= 8.5 ? 'Normal range' : 'Out of range') : 'No data',
+        status: pond.ph !== null && pond.ph >= 6.5 && pond.ph <= 8.5 ? 'ok' : 'warn',
+      },
+      do2: {
+        value: pond.oxygen !== null ? `${pond.oxygen} mg/L` : '—',
+        label: pond.oxygen !== null ? (pond.oxygen >= 5 ? 'Acceptable' : 'Below threshold') : 'No data',
+        status: pond.oxygen !== null && pond.oxygen < 5 ? 'warn' : 'ok',
+      },
+      temp: {
+        value: pond.temp !== null ? `${pond.temp}°C` : '—',
+        label: pond.temp !== null ? (pond.temp <= 25 ? 'Optimal' : 'High') : 'No data',
+        status: pond.temp !== null && pond.temp > 25 ? 'warn' : 'ok',
+      },
+      turbidity: {
+        value: pond.turbidity !== null ? `${pond.turbidity} NTU` : '—',
+        label: pond.turbidity !== null ? (pond.turbidity <= 25 ? 'Acceptable' : 'High') : 'No data',
+        status: pond.turbidity !== null && pond.turbidity > 25 ? 'warn' : 'ok',
+      },
+    };
+  }, [ponds]);
+
+  const alertMessage = useMemo(() => {
+    if (alerts.length > 0) return { pond: sensorData?.pond ?? '', message: alerts[0].warningMessage };
+    if (!sensorData) return null;
+    if (sensorData.do2.status === 'warn')
+      return { pond: sensorData.pond, message: `Low oxygen detected (${sensorData.do2.value}). Immediate attention required.` };
+    if (sensorData.ph.status === 'warn')
+      return { pond: sensorData.pond, message: `pH out of range (${sensorData.ph.value}). Check water chemistry.` };
+    return null;
+  }, [alerts, sensorData]);
 
   const currentPreset = gradientPresets.find(p => p.id === selectedPresetId)!;
   const isEditable = selectedPresetId !== 'classic';
@@ -429,7 +519,6 @@ const Water: React.FC = () => {
     }));
   };
 
-
   const handleSort = (col: typeof sortCol) => {
     if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortCol(col); setSortDir('asc'); }
@@ -437,7 +526,8 @@ const Water: React.FC = () => {
 
   const sortedPonds = [...ponds].sort((a, b) => {
     if (!sortCol) return 0;
-    const av = a[sortCol], bv = b[sortCol];
+    const av: any = (a as any)[sortCol] ?? '';
+    const bv: any = (b as any)[sortCol] ?? '';
     if (av < bv) return sortDir === 'asc' ? -1 : 1;
     if (av > bv) return sortDir === 'asc' ? 1 : -1;
     return 0;
@@ -453,7 +543,6 @@ const Water: React.FC = () => {
         padding: 18, marginBottom: 26,
         border: `1px solid ${cardBorder}`,
       }}>
-        {/* Map header */}
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
           <button
             onClick={() => setShowHeatmap(h => !h)}
@@ -477,8 +566,9 @@ const Water: React.FC = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Wikimedia'
             url="https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}{r}.png"
           />
-          {showHeatmap && <HeatmapLayer gradient={activeGradient} dark={dark} />}
-          <ResetViewButton />
+          {showHeatmap && <HeatmapLayer gradient={activeGradient} dark={dark} points={heatPoints} />}
+          <FitBoundsToMarkers positions={ponds.filter(p => p.pos !== null).map(p => p.pos!)} />
+          <ResetViewButton positions={ponds.filter(p => p.pos !== null).map(p => p.pos!)} />
           <Polygon
             positions={arboretumBoundary}
             pathOptions={{
@@ -489,23 +579,23 @@ const Water: React.FC = () => {
               fillOpacity: 0.15,
             }}
           />
-          {ponds.map((pond, idx) => (
-            <Marker key={idx} position={pond.pos} icon={waterIcon}>
+          {ponds.filter(p => p.pos !== null).map((pond, idx) => (
+            <Marker key={idx} position={pond.pos!} icon={waterIcon}>
               <Popup minWidth={200}>
                 <div style={{ fontSize: 13, lineHeight: 1.6 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{pond.name}{pond.section ? ` — Section ${pond.section}` : ""}</div>
                   <div style={{ fontSize: 11, color: "#fff", background: "#3b82f6", borderRadius: 20, padding: "1px 8px", display: "inline-block", marginBottom: 6, fontWeight: 600 }}>{pond.type}</div>
                   <div style={{ fontSize: 11, color: "#6b7280", marginBottom: 8, lineHeight: 1.5 }}>{pond.desc}</div>
                   {[
-                    { label: "pH Level",       value: pond.ph,        unit: "",      warn: pond.ph < 6.5 || pond.ph > 8.5 },
-                    { label: "Dissolved O₂",   value: pond.oxygen,    unit: " mg/L", warn: pond.oxygen < 5 },
-                    { label: "Temperature",    value: pond.temp,      unit: "°C",    warn: pond.temp > 25 },
-                    { label: "Turbidity",      value: pond.turbidity, unit: " NTU",  warn: pond.turbidity > 25 },
+                    { label: "pH Level",     value: pond.ph,        unit: "",      warn: pond.ph !== null && (pond.ph < 6.5 || pond.ph > 8.5) },
+                    { label: "Dissolved O₂", value: pond.oxygen,    unit: " mg/L", warn: pond.oxygen !== null && pond.oxygen < 5 },
+                    { label: "Temperature",  value: pond.temp,      unit: "°C",    warn: pond.temp !== null && pond.temp > 25 },
+                    { label: "Turbidity",    value: pond.turbidity, unit: " NTU",  warn: pond.turbidity !== null && pond.turbidity > 25 },
                   ].map(({ label, value, unit, warn }) => (
                     <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 16, marginBottom: 4 }}>
                       <span style={{ color: "#6b7280" }}>{label}</span>
                       <span style={{ fontWeight: 600, color: warn ? "#ea580c" : "#111" }}>
-                        {value}{unit}
+                        {value !== null ? `${value}${unit}` : '—'}
                       </span>
                     </div>
                   ))}
@@ -515,12 +605,10 @@ const Water: React.FC = () => {
           ))}
         </MapContainer>
 
-        {/* Legend + Palette Selector */}
         {showHeatmap && <div style={{
           marginTop: 16, background: dark ? "#374151" : "#fff", borderRadius: 12,
           padding: "18px 22px", boxShadow: "0 1px 8px rgba(0,0,0,0.06)", border: `1px solid ${cardBorder}`,
         }}>
-          {/* Preset pills — right aligned */}
           <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginBottom: 16 }}>
             <div style={{ display: "flex", gap: 5 }}>
               {gradientPresets.map(preset => (
@@ -547,7 +635,6 @@ const Water: React.FC = () => {
             )}
           </div>
 
-          {/* Gradient bar — circles only in custom mode */}
           <div style={{ position: "relative", margin: "0 11px 10px" }}>
             <div style={{ height: 14, borderRadius: 7, background: activeCss, boxShadow: "0 1px 6px rgba(0,0,0,0.1)" }} />
             {isEditable && colors && ([
@@ -570,7 +657,6 @@ const Water: React.FC = () => {
             ))}
           </div>
 
-          {/* Labels — absolutely positioned to match circle centers */}
           <div style={{ position: "relative", height: 34, margin: "8px 11px 0" }}>
             <div style={{ position: "absolute", left: "0%", transform: "translateX(0)", textAlign: "left" }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>Optimal</div>
@@ -589,48 +675,52 @@ const Water: React.FC = () => {
       </div>
 
       {/* Alert Banner */}
-      <div style={{
-        background: dark ? "#450a0a" : "#fef2f2",
-        border: `1px solid ${dark ? "#7f1d1d" : "#fecaca"}`,
-        borderRadius: 12, padding: "14px 18px", marginBottom: 20,
-        display: "flex", alignItems: "flex-start", gap: 12
-      }}>
-        <AlertTriangle size={18} color={dark ? "#f87171" : "#b91c1c"} style={{ marginTop: 2, flexShrink: 0 }} />
-        <div>
-          <span style={{ fontWeight: 700, color: dark ? "#f87171" : "#b91c1c" }}>{selectedPond}: </span>
-          <span style={{ color: dark ? "#fca5a5" : "#b91c1c", fontSize: 14 }}>{sensorData.alert}</span>
+      {alertMessage && (
+        <div style={{
+          background: dark ? "#450a0a" : "#fef2f2",
+          border: `1px solid ${dark ? "#7f1d1d" : "#fecaca"}`,
+          borderRadius: 12, padding: "14px 18px", marginBottom: 20,
+          display: "flex", alignItems: "flex-start", gap: 12
+        }}>
+          <AlertTriangle size={18} color={dark ? "#f87171" : "#b91c1c"} style={{ marginTop: 2, flexShrink: 0 }} />
+          <div>
+            {alertMessage.pond && (
+              <span style={{ fontWeight: 700, color: dark ? "#f87171" : "#b91c1c" }}>{alertMessage.pond}: </span>
+            )}
+            <span style={{ color: dark ? "#fca5a5" : "#b91c1c", fontSize: 14 }}>{alertMessage.message}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Metric Cards */}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
         <MetricCard
           dark={dark}
           label="pH Level"
-          value={sensorData.ph.value}
-          sub={sensorData.ph.label}
+          value={sensorData?.ph.value ?? '—'}
+          sub={sensorData?.ph.label ?? 'Loading…'}
           icon={<Droplets size={22} color="#60a5fa" />}
         />
         <MetricCard
           dark={dark}
           label="Dissolved O₂"
-          value={sensorData.do2.value}
-          sub={sensorData.do2.label}
-          warn
+          value={sensorData?.do2.value ?? '—'}
+          sub={sensorData?.do2.label ?? 'Loading…'}
+          warn={sensorData?.do2.status === 'warn'}
           icon={<Activity size={22} color="#f97316" />}
         />
         <MetricCard
           dark={dark}
           label="Temperature"
-          value={sensorData.temp.value}
-          sub={sensorData.temp.label}
+          value={sensorData?.temp.value ?? '—'}
+          sub={sensorData?.temp.label ?? 'Loading…'}
           icon={<Thermometer size={22} color="#22c55e" />}
         />
         <MetricCard
           dark={dark}
           label="Turbidity"
-          value={sensorData.turbidity.value}
-          sub={sensorData.turbidity.label}
+          value={sensorData?.turbidity.value ?? '—'}
+          sub={sensorData?.turbidity.label ?? 'Loading…'}
           icon={<Eye size={22} color="#a855f7" />}
         />
       </div>
@@ -650,57 +740,41 @@ const Water: React.FC = () => {
       {/* Pond List */}
       <div style={{ background: card, borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.04)", overflow: "hidden", marginTop: 24, border: `1px solid ${cardBorder}` }}>
         <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, fontWeight: 600, color: textPrimary }}>
-          All Ponds
+          All Monitored Locations
         </div>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-          <thead>
-            <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
-              {([["Pond","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Turbidity","turbidity"]] as [string, typeof sortCol][]).map(([label, col]) => (
-                <th key={label} onClick={() => handleSort(col)} style={{
-                  padding: "10px 16px", textAlign: "left", fontWeight: 600, fontSize: 12,
-                  color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280", cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
-                }}>
-                  {label}
-                  <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
-                    {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(() => {
-              const rows: React.ReactNode[] = [];
-              let gardenHeaderShown = false;
-              sortedPonds.forEach((pond, i) => {
-                const phOk = pond.ph >= 6.5 && pond.ph <= 8.5;
-                const o2Ok = pond.oxygen >= 5;
-                const isGarden = pond.section !== "";
-
-                if (isGarden && !gardenHeaderShown) {
-                  gardenHeaderShown = true;
-                  rows.push(
-                    <tr key="garden-header">
-                      <td colSpan={5} style={{
-                        padding: "8px 16px",
-                        borderTop: `1px solid ${dark ? "#374151" : "#f0f0f0"}`,
-                        fontSize: 11, fontWeight: 700, letterSpacing: "0.06em",
-                        textTransform: "uppercase", color: textSecondary,
-                        background: dark ? "#1f2937" : "#f9fafb",
-                      }}>
-                        Garden Ponds — 3 Sections
-                      </td>
-                    </tr>
-                  );
-                }
-
-                const overallOk = phOk && o2Ok;
-                const borderColor = overallOk ? "#22c55e" : (!phOk && !o2Ok) ? "#ef4444" : "#f97316";
+        {ponds.length === 0 ? (
+          <div style={{ padding: "24px", textAlign: "center", color: textSecondary, fontSize: 13 }}>
+            Loading water quality data…
+          </div>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead>
+              <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
+                {([["Location","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Turbidity","turbidity"]] as [string, typeof sortCol][]).map(([label, col]) => (
+                  <th key={label} onClick={() => handleSort(col)} style={{
+                    padding: "10px 16px", textAlign: "left", fontWeight: 600, fontSize: 12,
+                    color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280", cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
+                  }}>
+                    {label}
+                    <span style={{ marginLeft: 4, opacity: sortCol === col ? 1 : 0.3 }}>
+                      {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedPonds.map((pond, i) => {
+                const phOk = pond.ph !== null && pond.ph >= 6.5 && pond.ph <= 8.5;
+                const o2Ok = pond.oxygen !== null && pond.oxygen >= 5;
+                const overallOk = (pond.ph === null || phOk) && (pond.oxygen === null || o2Ok);
+                const hasBothBad = !phOk && !o2Ok && pond.ph !== null && pond.oxygen !== null;
+                const borderColor = overallOk ? "#22c55e" : hasBothBad ? "#ef4444" : "#f97316";
                 const rowBg = i % 2 === 0 ? card : (dark ? "#253347" : "#fafafa");
 
-                rows.push(
+                return (
                   <tr
-                    key={`${pond.name}-${pond.section}-${i}`}
+                    key={`${pond.name}-${i}`}
                     style={{ background: rowBg, transition: "background 0.12s" }}
                     onMouseEnter={e => (e.currentTarget.style.background = dark ? "#2d3f52" : "#f0f7ff")}
                     onMouseLeave={e => (e.currentTarget.style.background = rowBg)}
@@ -709,38 +783,39 @@ const Water: React.FC = () => {
                       <div style={{ display: "flex", alignItems: "stretch" }}>
                         <div style={{ width: 4, background: borderColor, borderRadius: "2px 0 0 2px", flexShrink: 0 }} />
                         <div style={{ padding: "11px 16px" }}>
-                          <div style={{ fontWeight: 600, color: textPrimary }}>
-                            {isGarden ? "Garden Ponds" : pond.name}
-                          </div>
-                          {isGarden && (
+                          <div style={{ fontWeight: 600, color: textPrimary }}>{pond.name}</div>
+                          {pond.section && (
                             <div style={{ fontSize: 12, color: textSecondary, marginTop: 2 }}>Section {pond.section}</div>
                           )}
                         </div>
                       </div>
                     </td>
                     <td style={{ padding: "11px 16px" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-                        background: phOk ? "#f0fdf4" : "#fef2f2", color: phOk ? "#16a34a" : "#ef4444" }}>
-                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: phOk ? "#22c55e" : "#ef4444", display: "inline-block" }} />
-                        {pond.ph}
-                      </span>
+                      {pond.ph !== null ? (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                          background: phOk ? "#f0fdf4" : "#fef2f2", color: phOk ? "#16a34a" : "#ef4444" }}>
+                          <span style={{ width: 7, height: 7, borderRadius: "50%", background: phOk ? "#22c55e" : "#ef4444", display: "inline-block" }} />
+                          {pond.ph}
+                        </span>
+                      ) : <span style={{ color: textSecondary }}>—</span>}
                     </td>
                     <td style={{ padding: "11px 16px" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-                        background: o2Ok ? "#f0fdf4" : "#fef2f2", color: o2Ok ? "#16a34a" : "#ef4444" }}>
-                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: o2Ok ? "#22c55e" : "#ef4444", display: "inline-block" }} />
-                        {pond.oxygen} mg/L
-                      </span>
+                      {pond.oxygen !== null ? (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                          background: o2Ok ? "#f0fdf4" : "#fef2f2", color: o2Ok ? "#16a34a" : "#ef4444" }}>
+                          <span style={{ width: 7, height: 7, borderRadius: "50%", background: o2Ok ? "#22c55e" : "#ef4444", display: "inline-block" }} />
+                          {pond.oxygen} mg/L
+                        </span>
+                      ) : <span style={{ color: textSecondary }}>—</span>}
                     </td>
-                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp}°C</td>
-                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity} NTU</td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp !== null ? `${pond.temp}°C` : '—'}</td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity !== null ? `${pond.turbidity} NTU` : '—'}</td>
                   </tr>
                 );
-              });
-              return rows;
-            })()}
-          </tbody>
-        </table>
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
