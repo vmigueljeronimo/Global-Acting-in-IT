@@ -21,4 +21,32 @@ public class ArboretumService
         await _db.SaveChangesAsync();
         return newFish;
     }
+
+    // --- Tree Species ---
+    public async Task<List<TreeSpecies>> GetAllTreesAsync() 
+        => await _db.TreeSpecies.ToListAsync();
+
+    public async Task<TreeSpecies?> GetTreeByIdAsync(int id) 
+        => await _db.TreeSpecies.FindAsync(id);
+
+    public async Task<TreeSpecies> CreateTreeAsync(TreeSpecies newTree)
+    {
+        _db.TreeSpecies.Add(newTree);
+        await _db.SaveChangesAsync();
+        return newTree;
+    }
+
+    // --- Landscape Elements ---
+    public async Task<List<LandscapeElement>> GetAllElementsAsync() 
+        => await _db.LandscapeElements.ToListAsync();
+
+    public async Task<LandscapeElement?> GetElementByIdAsync(int id) 
+        => await _db.LandscapeElements.FindAsync(id);
+
+    public async Task<LandscapeElement> CreateElementAsync(LandscapeElement newElement)
+    {
+        _db.LandscapeElements.Add(newElement);
+        await _db.SaveChangesAsync();
+        return newElement;
+    }
 }
