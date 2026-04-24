@@ -1,0 +1,34 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DB_SERVER_IP: "172.16.20.30"
+  API_SERVER_IP: "172.16.20.20"
+
+build_api:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    # 1. Login to pull base images from dhi.io
+    - echo "$DHI_PASSWORD" | docker login dhi.io -u "$DHI_USER" --password-stdin
+    # 2. Login to push finished image to project registry
+    - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
+    - docker build -t $CI_REGISTRY_IMAGE:latest .
+    - docker push $CI_REGISTRY_IMAGE:latest
+
+deploy_infrastructure:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add sshpass openssh-client
+  script:
+    # 1. Deploy DB Server
+    - sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no docker-compose.db.yml student@$DB_SERVER_IP:~/docker-compose.yml
+    - sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no student@$DB_SERVER_IP "docker compose up -d"
+    
+    # 2. Deploy API Server
+    - sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no docker-compose.api.yml student@$API_SERVER_IP:~/docker-compose.yml
+    - sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no student@$API_SERVER_IP "docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY && docker compose pull && docker compose up -d"
