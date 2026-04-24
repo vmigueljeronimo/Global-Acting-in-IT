@@ -11,6 +11,10 @@ build_api:
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
+  variables:
+      # This tells the docker client to talk to the 'dind' service directly
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
   script:
     # 1. Login to pull base images from dhi.io
     - echo "$DHI_PASSWORD" | docker login dhi.io -u "$DHI_USER" --password-stdin
