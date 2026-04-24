@@ -1,0 +1,57 @@
+import { useEffect } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
+import Home from "./pages/Home";
+import Water from "./pages/Water";
+import Trees from "./pages/Trees";
+import AddData from "./pages/AddData";
+import Login from "./pages/Login";
+import Navbar from "./components/Navbar";
+import Sidebar from "./components/Sidebar";
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
+
+function Layout() {
+  const { dark } = useTheme();
+
+  useEffect(() => {
+    document.body.style.background = dark ? "#111827" : "#f7f8fa";
+    document.body.style.margin = "0";
+  }, [dark]);
+  const location = useLocation();
+  const isLogin = location.pathname === "/login";
+
+  if (isLogin) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: dark ? "#111827" : "#f7f8fa" }}>
+      <Navbar />
+      <div style={{ display: "flex" }}>
+        <Sidebar />
+        <main style={{ flex: 1, minHeight: "calc(100vh - 58px)", background: dark ? "#111827" : "#f7f8fa" }}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/water" element={<Water />} />
+            <Route path="/trees" element={<Trees />} />
+            <Route path="/add-data" element={<AddData />} />
+            <Route path="*" element={<Home />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <ThemeProvider>
+      <Layout />
+    </ThemeProvider>
+  );
+}
+
+export default App;
