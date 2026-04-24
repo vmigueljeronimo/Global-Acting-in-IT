@@ -45,34 +45,29 @@ public static class DataSeeder
                 new LandscapeElement { ElementName = "Zen Garden", Latitude = 48.2087m, Longitude = 16.3743m, QRCodeToken = "GARDEN-001", TreeSpecies = new List<TreeSpecies> { trees[3], trees[5] }, FishSpecies = new List<FishSpecies>() }
             };
 
-            var sensors = new List<IotSensor>
-            {
-                new IotSensor { SensorName = "Pond Water Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[0] },
-                new IotSensor { SensorName = "Grove Soil Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[1] },
-                new IotSensor { SensorName = "Forest Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[2] },
-                new IotSensor { SensorName = "Lily Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3] },
-                new IotSensor { SensorName = "Walk Light Level", SensorType = "Light", Status = "Inactive", LandscapeElement = elements[4] },
-                new IotSensor { SensorName = "Garden Humidity", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[5] }
-            };
-
             var indicators = new List<AnalyticsIndicator>
             {
-                new AnalyticsIndicator { Value = 22.5f, Timestamp = DateTime.UtcNow, KPICategory = "Temperature", IotSensor = sensors[0] },
-                new AnalyticsIndicator { Value = 45.0f, Timestamp = DateTime.UtcNow, KPICategory = "Moisture", IotSensor = sensors[1] },
-                new AnalyticsIndicator { Value = 98.0f, Timestamp = DateTime.UtcNow, KPICategory = "AirQuality", IotSensor = sensors[2] },
-                new AnalyticsIndicator { Value = 7.2f, Timestamp = DateTime.UtcNow, KPICategory = "pH", IotSensor = sensors[3] },
-                new AnalyticsIndicator { Value = 300.0f, Timestamp = DateTime.UtcNow, KPICategory = "Light", IotSensor = sensors[4] },
-                new AnalyticsIndicator { Value = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Humidity", IotSensor = sensors[5] }
+                // 3 Main Indicator Groups with 6 distinct sensor values each
+                new AnalyticsIndicator { TemperatureValue = 22.5f, MoistureValue = 45.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
+                new AnalyticsIndicator { TemperatureValue = 18.0f, MoistureValue = 30.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
+                new AnalyticsIndicator { TemperatureValue = 20.0f, MoistureValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Lily Pond Environment" }
+            };
+
+            var sensors = new List<IotSensor>
+            {
+                // All 6 physical sensors linked to Indicator Group 1
+                new IotSensor { SensorName = "Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Air Quality Sensor", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] }
             };
 
             var alerts = new List<Alert>
             {
-                new Alert { MinValue = 15.0f, MaxValue = 25.0f, WarningMessage = "Temp outside optimal range", ColorCode = "#FF0000", AnalyticsIndicator = indicators[0] },
-                new Alert { MinValue = 30.0f, MaxValue = 60.0f, WarningMessage = "Moisture too low", ColorCode = "#FFA500", AnalyticsIndicator = indicators[1] },
-                new Alert { MinValue = 90.0f, MaxValue = 100.0f, WarningMessage = "Air quality dropping", ColorCode = "#FFFF00", AnalyticsIndicator = indicators[2] },
-                new Alert { MinValue = 6.5f, MaxValue = 8.0f, WarningMessage = "pH imbalance", ColorCode = "#FF0000", AnalyticsIndicator = indicators[3] },
-                new Alert { MinValue = 100.0f, MaxValue = 500.0f, WarningMessage = "Low light warning", ColorCode = "#FFA500", AnalyticsIndicator = indicators[4] },
-                new Alert { MinValue = 40.0f, MaxValue = 80.0f, WarningMessage = "Humidity warning", ColorCode = "#FFFF00", AnalyticsIndicator = indicators[5] }
+                new Alert { MinValue = 90.0f, MaxValue = 100.0f, WarningMessage = "Pond Health Dropping", ColorCode = "#FFA500", AnalyticsIndicator = indicators[0] },
+                new Alert { MinValue = 80.0f, MaxValue = 100.0f, WarningMessage = "Grove Vitality Low", ColorCode = "#FFFF00", AnalyticsIndicator = indicators[1] }
             };
 
             var interactions = new List<Interaction>

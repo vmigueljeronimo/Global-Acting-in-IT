@@ -30,7 +30,7 @@ public class MonitoringService
     public async Task<List<AnalyticsIndicator>> GetSensorReadingsAsync(int sensorId)
     {
         return await _db.AnalyticsIndicators
-            .Where(a => a.SensorID == sensorId)
+            .Where(a => a.IotSensors.Any(s => s.SensorID == sensorId))
             .OrderByDescending(a => a.Timestamp)
             .Take(50)
             .ToListAsync();
