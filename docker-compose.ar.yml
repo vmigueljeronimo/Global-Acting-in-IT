@@ -1,0 +1,11 @@
+services:
+  frontend:
+    # Replace with your actual AR-app registry path
+    image: git.technikum-wien.at:5050/global-acting-in-it/unlymmited-potential/ar-app:latest
+    container_name: react-frontend
+    restart: always
+    ports:
+      - "80:80"
+    environment:
+      # Set the backend URL based on the environment!
+      - BACKEND_URL=http://172.16.20.20:80
