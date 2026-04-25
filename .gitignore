@@ -1,0 +1,23 @@
+.claude/
+/humber-arboretum/build
+
+# Dependencies
+/humber-arboretum/node_modules/
+
+# Environment variables
+/humber-arboretum/.env
+/humber-arboretum/.env.local
+
+# IDEs and Editors
+/humber-arboretum/.vscode/
+/humber-arboretum/.idea/
+.vscode/
+
+# OS generated files
+/humber-arboretum/.DS_Store
+/humber-arboretum/Thumbs.db
+
+# Logs
+/humber-arboretum/npm-debug.log*
+/humber-arboretum/yarn-debug.log*
+/humber-arboretum/yarn-error.log*
