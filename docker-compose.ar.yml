@@ -1,7 +1,7 @@
 services:
   frontend:
     # Replace with your actual AR-app registry path
-    image: git.technikum-wien.at:5050/global-acting-in-it/unlymmited-potential/ar-app:latest
+    image: git.technikum-wien.at:5050/global-acting-in-it/unlymmited-potential/ar-app:luka-branch
     container_name: react-frontend
     restart: always
     ports:
