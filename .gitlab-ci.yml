@@ -37,8 +37,8 @@ deploy_frontend:
   stage: deploy
   image: alpine:latest
   # This ensures we only deploy when changes are merged to main
- # rules:
-  #  - if: $CI_COMMIT_BRANCH == "main"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
   before_script:
     - apk add sshpass openssh-client
   script:
