@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import React, { useEffect } from "react";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Water from "./pages/Water";
 import Trees from "./pages/Trees";
@@ -8,6 +8,12 @@ import Login from "./pages/Login";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const user = localStorage.getItem("user");
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
 
 function Layout() {
   const { dark } = useTheme();
@@ -34,11 +40,11 @@ function Layout() {
         <Sidebar />
         <main style={{ flex: 1, minHeight: "calc(100vh - 58px)", background: dark ? "#111827" : "#f7f8fa" }}>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/water" element={<Water />} />
-            <Route path="/trees" element={<Trees />} />
-            <Route path="/add-data" element={<AddData />} />
-            <Route path="*" element={<Home />} />
+            <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+            <Route path="/water" element={<RequireAuth><Water /></RequireAuth>} />
+            <Route path="/trees" element={<RequireAuth><Trees /></RequireAuth>} />
+            <Route path="/add-data" element={<RequireAuth><AddData /></RequireAuth>} />
+            <Route path="*" element={<RequireAuth><Home /></RequireAuth>} />
           </Routes>
         </main>
       </div>
