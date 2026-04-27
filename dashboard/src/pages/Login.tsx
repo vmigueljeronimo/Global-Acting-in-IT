@@ -25,7 +25,6 @@ const Login = () => {
   const validatePassword = (val: string) => {
     if (!val) { setPasswordError(""); return; }
     if (val.length < 6) setPasswordError("At least 6 characters required.");
-    else if (!/[0-9]/.test(val)) setPasswordError("Must contain at least one number.");
     else setPasswordError("");
   };
 
@@ -34,7 +33,6 @@ const Login = () => {
     setError("");
     if (mode === "register") {
       if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
-      if (!/[0-9]/.test(password)) { setError("Password must contain at least one number."); return; }
     }
     setLoading(true);
     try {
