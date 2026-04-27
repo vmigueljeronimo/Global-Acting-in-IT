@@ -22,6 +22,22 @@ public class ArboretumService
         return newFish;
     }
 
+    public async Task<FishSpecies?> UpdateFishAsync(int id, FishSpecies updatedFish)
+    {
+        var fish = await _db.FishSpecies.FindAsync(id);
+        if (fish == null) return null;
+
+        fish.CommonName = updatedFish.CommonName;
+        fish.ScientificName = updatedFish.ScientificName;
+        fish.Description = updatedFish.Description;
+        fish.HabitatType = updatedFish.HabitatType;
+        fish.TypeID = updatedFish.TypeID;
+        fish.ImageFileName = updatedFish.ImageFileName;
+
+        await _db.SaveChangesAsync();
+        return fish;
+    }
+
     // --- Tree Species ---
     public async Task<List<TreeSpecies>> GetAllTreesAsync() 
         => await _db.TreeSpecies.ToListAsync();
