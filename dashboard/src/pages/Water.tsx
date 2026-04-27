@@ -471,15 +471,40 @@ const Water: React.FC = () => {
     };
   }, [ponds]);
 
-  const alertMessage = useMemo(() => {
-    if (alerts.length > 0) return { pond: sensorData?.pond ?? '', message: alerts[0].warningMessage };
-    if (!sensorData) return null;
-    if (sensorData.do2.status === 'warn')
-      return { pond: sensorData.pond, message: `Low oxygen detected (${sensorData.do2.value}). Immediate attention required.` };
-    if (sensorData.ph.status === 'warn')
-      return { pond: sensorData.pond, message: `pH out of range (${sensorData.ph.value}). Check water chemistry.` };
-    return null;
-  }, [alerts, sensorData]);
+  // Maps sensorType → which indicator field to read + display label + unit
+  const SENSOR_MAP: Record<string, { getValue: (ind: any) => number; label: string; unit: string }> = {
+    pH:             { getValue: ind => ind.phValue,          label: 'pH',            unit: '' },
+    Temperature:    { getValue: ind => ind.temperatureValue, label: 'Temperature',   unit: '°C' },
+    DissolvedOxygen:{ getValue: ind => ind.airQualityValue,  label: 'Dissolved O₂', unit: ' mg/L' },
+    Turbidity:      { getValue: ind => ind.humidityValue,    label: 'Turbidity',     unit: ' NTU' },
+  };
+
+  const generatedAlerts = useMemo(() => {
+    return alerts.flatMap((alert: any) => {
+      const ind = alert.analyticsIndicator;
+      if (!ind) return [];
+
+      const sensor = SENSOR_MAP[alert.sensorType];
+      if (!sensor) return [];
+
+      const value = sensor.getValue(ind);
+      if (value <= 0) return [];
+
+      if (value < alert.minValue) {
+        return [{
+          message: `${ind.kpiCategory} — ${sensor.label} is too low (${value}${sensor.unit}, min: ${alert.minValue}${sensor.unit})`,
+          colorCode: alert.colorCode || '#ef4444',
+        }];
+      }
+      if (value > alert.maxValue) {
+        return [{
+          message: `${ind.kpiCategory} — ${sensor.label} is too elevated (${value}${sensor.unit}, max: ${alert.maxValue}${sensor.unit})`,
+          colorCode: alert.colorCode || '#f97316',
+        }];
+      }
+      return [];
+    });
+  }, [alerts]);
 
   const currentPreset = gradientPresets.find(p => p.id === selectedPresetId)!;
   const isEditable = selectedPresetId !== 'classic';
@@ -674,21 +699,31 @@ const Water: React.FC = () => {
         </div>}
       </div>
 
-      {/* Alert Banner */}
-      {alertMessage && (
-        <div style={{
-          background: dark ? "#450a0a" : "#fef2f2",
-          border: `1px solid ${dark ? "#7f1d1d" : "#fecaca"}`,
-          borderRadius: 12, padding: "14px 18px", marginBottom: 20,
-          display: "flex", alignItems: "flex-start", gap: 12
-        }}>
-          <AlertTriangle size={18} color={dark ? "#f87171" : "#b91c1c"} style={{ marginTop: 2, flexShrink: 0 }} />
-          <div>
-            {alertMessage.pond && (
-              <span style={{ fontWeight: 700, color: dark ? "#f87171" : "#b91c1c" }}>{alertMessage.pond}: </span>
-            )}
-            <span style={{ color: dark ? "#fca5a5" : "#b91c1c", fontSize: 14 }}>{alertMessage.message}</span>
+      {/* Alert Banners — one per triggered threshold */}
+      {generatedAlerts.map((alert, i) => {
+        const isRed = alert.colorCode === '#ef4444' || alert.colorCode === '#FF0000';
+        const bg    = dark ? (isRed ? "#450a0a" : "#431407") : (isRed ? "#fef2f2" : "#fff7ed");
+        const border= dark ? (isRed ? "#7f1d1d" : "#9a3412") : (isRed ? "#fecaca" : "#fed7aa");
+        const color = dark ? (isRed ? "#f87171" : "#fb923c") : (isRed ? "#b91c1c" : "#c2410c");
+        return (
+          <div key={i} style={{
+            background: bg, border: `1px solid ${border}`,
+            borderRadius: 12, padding: "14px 18px", marginBottom: 10,
+            display: "flex", alignItems: "center", gap: 12,
+          }}>
+            <AlertTriangle size={18} color={color} style={{ flexShrink: 0 }} />
+            <span style={{ color, fontSize: 14, fontWeight: 500 }}>{alert.message}</span>
           </div>
+        );
+      })}
+      {generatedAlerts.length === 0 && ponds.length > 0 && (
+        <div style={{
+          background: dark ? "#052e16" : "#f0fdf4", border: `1px solid ${dark ? "#14532d" : "#86efac"}`,
+          borderRadius: 12, padding: "14px 18px", marginBottom: 20,
+          display: "flex", alignItems: "center", gap: 12,
+        }}>
+          <AlertTriangle size={18} color={dark ? "#4ade80" : "#15803d"} style={{ flexShrink: 0 }} />
+          <span style={{ color: dark ? "#4ade80" : "#15803d", fontSize: 14, fontWeight: 500 }}>All sensors within normal range.</span>
         </div>
       )}
 

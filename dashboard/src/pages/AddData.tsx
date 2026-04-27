@@ -40,10 +40,9 @@ interface WaterForm {
 interface TreeForm {
   date: string;
   location: string;
-  species: string;
-  height: string;
-  diameter: string;
-  health: string;
+  commonName: string;
+  scientificName: string;
+  habitat: string;
   lat: string;
   lng: string;
   notes: string;
@@ -55,7 +54,8 @@ const initialWater: WaterForm = {
 };
 
 const initialTree: TreeForm = {
-  date: "", location: "", species: "", height: "", diameter: "", health: "Good", lat: "", lng: "", notes: "",
+  date: "", location: "", commonName: "", scientificName: "",
+  habitat: "Forest", lat: "", lng: "", notes: "",
 };
 
 const AddData: React.FC = () => {
@@ -99,6 +99,14 @@ const AddData: React.FC = () => {
 
     try {
       if (tab === 'water') {
+        if (!waterForm.location) {
+          setSubmitError('Please select a location.');
+          return;
+        }
+        if (!waterForm.ph && !waterForm.temperature && !waterForm.dissolvedOxygen && !waterForm.turbidity) {
+          setSubmitError('Enter at least one water quality measurement.');
+          return;
+        }
         const timestamp = waterForm.date
           ? new Date(`${waterForm.date}T${waterForm.time || '00:00'}:00Z`).toISOString()
           : new Date().toISOString();
@@ -123,32 +131,39 @@ const AddData: React.FC = () => {
         setSubmitted(true);
         setWaterForm(initialWater);
       } else {
-        // POST a new landscape element for the tree
-        const res = await fetch('/api/arboretum/elements', {
+        if (!treeForm.commonName.trim()) {
+          setSubmitError('Common Name is required.');
+          return;
+        }
+
+        // POST new species to /api/arboretum/trees (shows in Trees page table)
+        const speciesRes = await fetch('/api/arboretum/trees', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            elementName: treeForm.location || treeForm.species || 'New Tree',
-            latitude: parseFloat(treeForm.lat) || 0,
-            longitude: parseFloat(treeForm.lng) || 0,
-            qrCodeToken: '',
+            commonName:     treeForm.commonName.trim(),
+            scientificName: treeForm.scientificName.trim(),
+            description:    treeForm.notes.trim(),
+            habitatType:    treeForm.habitat,
+            typeID:         1,
           }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!speciesRes.ok) throw new Error(`Species POST failed: HTTP ${speciesRes.status}`);
 
-        // Also create a tree species entry if species name provided
-        if (treeForm.species) {
-          await fetch('/api/arboretum/trees', {
+        // POST new element to /api/arboretum/elements (shows on Trees page map)
+        // Only if lat/lng are provided
+        if (treeForm.lat && treeForm.lng) {
+          const elementRes = await fetch('/api/arboretum/elements', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              commonName: treeForm.species,
-              scientificName: '',
-              description: treeForm.notes || '',
-              habitatType: 'Forest',
-              typeID: 0,
+              elementName:  treeForm.location.trim() || treeForm.commonName.trim(),
+              latitude:     parseFloat(treeForm.lat),
+              longitude:    parseFloat(treeForm.lng),
+              qrCodeToken:  '',
             }),
           });
+          if (!elementRes.ok) throw new Error(`Element POST failed: HTTP ${elementRes.status}`);
         }
 
         setSubmitted(true);
@@ -299,37 +314,41 @@ const AddData: React.FC = () => {
                 <input name="date" type="date" value={treeForm.date} onChange={handleTreeChange} style={inputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Location / Element Name</label>
+                <label style={labelStyle}>Map Location Name <Tooltip text="Name shown on the Trees map pin" /></label>
                 <input name="location" type="text" value={treeForm.location} onChange={handleTreeChange} placeholder="e.g., Oak Grove North" style={inputStyle} />
               </div>
             </div>
 
             <div style={{ borderTop: `1px solid ${cardBorder}`, paddingTop: 20, marginBottom: 18 }}>
-              <div style={{ fontWeight: 600, fontSize: 15, color: textPrimary }}>Tree Measurements</div>
+              <div style={{ fontWeight: 600, fontSize: 15, color: textPrimary }}>Species Info</div>
+              <div style={{ fontSize: 12, color: dark ? "#6b7280" : "#9ca3af", marginTop: 4 }}>Saved to the tree species catalogue — appears in the Trees page table</div>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px 24px", marginBottom: 22 }}>
               <div>
-                <label style={labelStyle}>Species (Common Name)</label>
-                <input name="species" type="text" value={treeForm.species} onChange={handleTreeChange} placeholder="e.g., Oak, Pine, Beech" style={inputStyle} />
+                <label style={labelStyle}>Common Name *</label>
+                <input name="commonName" type="text" value={treeForm.commonName} onChange={handleTreeChange} placeholder="e.g., Oak" style={inputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Health Status</label>
-                <select name="health" value={treeForm.health} onChange={handleTreeChange} style={inputStyle}>
-                  <option>Good</option>
-                  <option>Fair</option>
-                  <option>Poor</option>
-                  <option>Dead</option>
+                <label style={labelStyle}>Scientific Name</label>
+                <input name="scientificName" type="text" value={treeForm.scientificName} onChange={handleTreeChange} placeholder="e.g., Quercus robur" style={inputStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Habitat Type</label>
+                <select name="habitat" value={treeForm.habitat} onChange={handleTreeChange} style={inputStyle}>
+                  <option value="Forest">Forest</option>
+                  <option value="Riparian">Riparian</option>
+                  <option value="Garden">Garden</option>
                 </select>
               </div>
-              <div>
-                <label style={labelStyle}>Height (m) <Tooltip text="Measured from base to crown" /></label>
-                <input name="height" type="number" step="0.1" min="0" value={treeForm.height} onChange={handleTreeChange} placeholder="e.g., 12.5" style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Trunk Diameter (cm) <Tooltip text="Measured at 1.3m height (DBH)" /></label>
-                <input name="diameter" type="number" step="0.1" min="0" value={treeForm.diameter} onChange={handleTreeChange} placeholder="e.g., 45.0" style={inputStyle} />
-              </div>
+            </div>
+
+            <div style={{ borderTop: `1px solid ${cardBorder}`, paddingTop: 20, marginBottom: 18 }}>
+              <div style={{ fontWeight: 600, fontSize: 15, color: textPrimary }}>Map Coordinates</div>
+              <div style={{ fontSize: 12, color: dark ? "#6b7280" : "#9ca3af", marginTop: 4 }}>Optional — adds a pin on the Trees map</div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px 24px", marginBottom: 22 }}>
               <div>
                 <label style={labelStyle}>Latitude <Tooltip text="Decimal degrees, e.g. 43.7296" /></label>
                 <input name="lat" type="number" step="0.000001" value={treeForm.lat} onChange={handleTreeChange} placeholder="e.g., 43.7296" style={inputStyle} />
@@ -341,8 +360,8 @@ const AddData: React.FC = () => {
             </div>
 
             <div style={{ marginBottom: 28 }}>
-              <label style={labelStyle}>Additional Notes (Optional)</label>
-              <textarea name="notes" value={treeForm.notes} onChange={handleTreeChange} placeholder="Enter any observations, damage, or notable conditions..." rows={4} style={{ ...inputStyle, resize: "vertical", minHeight: 90 }} />
+              <label style={labelStyle}>Description (Optional)</label>
+              <textarea name="notes" value={treeForm.notes} onChange={handleTreeChange} placeholder="e.g., Large deciduous tree with spreading canopy…" rows={3} style={{ ...inputStyle, resize: "vertical", minHeight: 80 }} />
             </div>
           </>
         )}
