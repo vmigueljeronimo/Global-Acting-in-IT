@@ -126,7 +126,10 @@ const AddData: React.FC = () => {
             timestamp,
           }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          const body = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status}${body ? ` — ${body}` : ''}`);
+        }
 
         setSubmitted(true);
         setWaterForm(initialWater);
@@ -136,7 +139,7 @@ const AddData: React.FC = () => {
           return;
         }
 
-        // POST new species to /api/arboretum/trees (shows in Trees page table)
+        // POST new species to /api/arboretum/trees
         const speciesRes = await fetch('/api/arboretum/trees', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -148,10 +151,12 @@ const AddData: React.FC = () => {
             typeID:         1,
           }),
         });
-        if (!speciesRes.ok) throw new Error(`Species POST failed: HTTP ${speciesRes.status}`);
+        if (!speciesRes.ok) {
+          const body = await speciesRes.text().catch(() => '');
+          throw new Error(`Species POST failed: HTTP ${speciesRes.status}${body ? ` — ${body}` : ''}`);
+        }
 
-        // POST new element to /api/arboretum/elements (shows on Trees page map)
-        // Only if lat/lng are provided
+        // POST new element to /api/arboretum/elements — only if lat/lng provided
         if (treeForm.lat && treeForm.lng) {
           const elementRes = await fetch('/api/arboretum/elements', {
             method: 'POST',
@@ -163,7 +168,10 @@ const AddData: React.FC = () => {
               qrCodeToken:  '',
             }),
           });
-          if (!elementRes.ok) throw new Error(`Element POST failed: HTTP ${elementRes.status}`);
+          if (!elementRes.ok) {
+            const body = await elementRes.text().catch(() => '');
+            throw new Error(`Element POST failed: HTTP ${elementRes.status}${body ? ` — ${body}` : ''}`);
+          }
         }
 
         setSubmitted(true);
@@ -171,7 +179,7 @@ const AddData: React.FC = () => {
       }
     } catch (err) {
       console.error('Submit error:', err);
-      setSubmitError('Failed to submit data. Make sure the backend is running.');
+      setSubmitError(err instanceof Error ? err.message : 'Failed to submit data.');
     } finally {
       setSubmitting(false);
     }
