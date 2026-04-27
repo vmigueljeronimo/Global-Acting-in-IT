@@ -1,10 +1,11 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-const PRIMARY = [22, 163, 74] as const;   // green
-const DANGER  = [239, 68, 68] as const;   // red
-const WARN    = [249, 115, 22] as const;  // orange
-const MUTED   = [107, 114, 128] as const; // grey
+type RGB = [number, number, number];
+const PRIMARY: RGB = [22, 163, 74];   // green
+const DANGER:  RGB = [239, 68, 68];   // red
+const WARN:    RGB = [249, 115, 22];  // orange
+const MUTED:   RGB = [107, 114, 128]; // grey
 
 function header(doc: jsPDF) {
   // Green top bar
@@ -87,10 +88,10 @@ export async function generateReport() {
   });
 
   const boxes = [
-    { label: 'Tree Species',     value: String(trees.length),         color: PRIMARY },
-    { label: 'Monitored Locations', value: String(elements.length),   color: [37, 99, 235] as const },
-    { label: 'Water Readings',   value: String(indicators.length),    color: [14, 165, 233] as const },
-    { label: 'Active Alerts',    value: String(triggeredAlerts.length), color: triggeredAlerts.length > 0 ? DANGER : PRIMARY },
+    { label: 'Tree Species',        value: String(trees.length),              color: PRIMARY },
+    { label: 'Monitored Locations', value: String(elements.length),          color: [37, 99, 235] as RGB },
+    { label: 'Water Readings',      value: String(indicators.length),        color: [14, 165, 233] as RGB },
+    { label: 'Active Alerts',       value: String(triggeredAlerts.length),   color: (triggeredAlerts.length > 0 ? DANGER : PRIMARY) as RGB },
   ];
 
   const bw = 43, bh = 18, gap = 4, bx = 14;
@@ -116,7 +117,7 @@ export async function generateReport() {
     doc.setFontSize(9); doc.setTextColor(...MUTED);
     doc.text('No tree species recorded.', 14, y); y += 8;
   } else {
-    const habitatColors: Record<string, number[]> = {
+    const habitatColors: Record<string, RGB> = {
       Forest: [22, 163, 74], Riparian: [14, 165, 233], Garden: [249, 115, 22],
     };
     autoTable(doc, {
@@ -140,7 +141,7 @@ export async function generateReport() {
         if (data.section === 'body' && data.column.index === 2) {
           const habitat = data.cell.text[0];
           const rgb = habitatColors[habitat] ?? MUTED;
-          doc.setFillColor(...(rgb as [number, number, number]));
+          doc.setFillColor(...rgb);
           doc.roundedRect(data.cell.x + 1, data.cell.y + 1.5, data.cell.width - 2, data.cell.height - 3, 2, 2, 'F');
           doc.setTextColor(255, 255, 255);
           doc.setFontSize(7);
@@ -170,7 +171,7 @@ export async function generateReport() {
         el.longitude != null ? Number(el.longitude).toFixed(6) : '—',
         el.qrCodeToken || '—',
       ]),
-      headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+      headStyles: { fillColor: [37, 99, 235] as RGB, textColor: 255, fontStyle: 'bold', fontSize: 9 },
       bodyStyles: { fontSize: 8 },
       columnStyles: {
         0: { fontStyle: 'bold', cellWidth: 60 },
@@ -207,7 +208,7 @@ export async function generateReport() {
         ind.humidityValue > 0 ? ind.humidityValue.toFixed(1) : '—',
         ind.timestamp ? new Date(ind.timestamp).toLocaleDateString('en-CA') : '—',
       ]),
-      headStyles: { fillColor: [14, 165, 233], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+      headStyles: { fillColor: [14, 165, 233] as RGB, textColor: 255, fontStyle: 'bold', fontSize: 9 },
       bodyStyles: { fontSize: 8 },
       columnStyles: {
         0: { fontStyle: 'bold', cellWidth: 52 },
