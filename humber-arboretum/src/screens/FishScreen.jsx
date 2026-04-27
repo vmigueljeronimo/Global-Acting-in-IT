@@ -78,17 +78,54 @@ export default function FishScreen() {
   // photo for the current fish: localStorage override → backend URL → null
   const currentPhoto = customPhotos[current?.id] || current?.image || null;
 
-  function handlePickPhoto(e) {
+  async function handlePickPhoto(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const base64 = ev.target.result;
-      const updated = { ...customPhotos, [current.id]: base64 };
-      setCustomPhotos(updated);
-      try { localStorage.setItem('fishPhotos', JSON.stringify(updated)); } catch {}
-    };
-    reader.readAsDataURL(file);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/pictures/', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const fileName = data.fileName || data.FileName;
+        const imageUrl = `/api/pictures/${fileName}`;
+
+        // If this is a backend fish, update it via the PUT endpoint
+        if (current._raw) {
+          const updatedFish = { ...current._raw, imageFileName: fileName };
+          try {
+            const putRes = await fetch(`/api/arboretum/fish/${current.id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(updatedFish),
+            });
+            if (putRes.ok) {
+              // Update the species array in state so the image updates naturally
+              setSpecies(prev => prev.map(s => s.id === current.id ? { ...s, image: imageUrl, _raw: updatedFish } : s));
+            } else {
+              console.error('Server rejected the PUT request');
+            }
+          } catch (err) {
+            console.error('Failed to update fish on backend', err);
+          }
+        }
+        
+        // Also update local storage cache for immediate feedback / custom fish
+        const updated = { ...customPhotos, [current.id]: imageUrl };
+        setCustomPhotos(updated);
+        try { localStorage.setItem('fishPhotos', JSON.stringify(updated)); } catch {}
+      } else {
+        console.error('Failed to upload picture');
+      }
+    } catch (err) {
+      console.error('Error uploading photo:', err);
+    }
+    
     e.target.value = '';
   }
 
@@ -160,7 +197,8 @@ export default function FishScreen() {
             description: f.description,
             habitat: f.habitatType ?? '',
             type: f.typeName ?? f.fishType ?? f.type ?? '',
-            image: null,
+            image: f.imageFileName ? `/api/pictures/${f.imageFileName}` : null,
+            _raw: f,
           })));
         }
       })
