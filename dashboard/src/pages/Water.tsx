@@ -334,9 +334,9 @@ function TrendChart({ dark }: { dark: boolean }) {
           <Tooltip
             contentStyle={{ background: cardBg, border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10, fontSize: 12 }}
             labelStyle={{ color: textColor, fontWeight: 600, marginBottom: 4 }}
-            formatter={(value: number, name: string) => {
+            formatter={(value, name) => {
               const m = metrics.find(x => x.key === name);
-              return [`${value}${m?.unit ?? ""}`, m?.label ?? name];
+              return [`${value}${m?.unit ?? ""}`, m?.label ?? String(name)];
             }}
           />
           {active.ph   && <Line type="monotone" dataKey="ph"   stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 4, fill: "#3b82f6", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}

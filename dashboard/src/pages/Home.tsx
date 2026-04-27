@@ -247,7 +247,7 @@ const Home = () => {
                 <Tooltip
                   cursor={{ fill: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }}
                   contentStyle={{ background: dark ? "#1f2937" : "#fff", border: `1px solid ${cardBorder}`, borderRadius: 8, fontSize: 12 }}
-                  formatter={(v: number) => [v.toFixed(1), "pH"]}
+                  formatter={(v) => [Number(v).toFixed(1), "pH"]}
                 />
                 <Bar dataKey="ph" radius={[5, 5, 0, 0]}>
                   {pondPH.map((entry, i) => (
@@ -271,7 +271,7 @@ const Home = () => {
                 <Tooltip
                   cursor={{ fill: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }}
                   contentStyle={{ background: dark ? "#1f2937" : "#fff", border: `1px solid ${cardBorder}`, borderRadius: 8, fontSize: 12 }}
-                  formatter={(v: number) => [v.toFixed(1), "mg/L"]}
+                  formatter={(v) => [Number(v).toFixed(1), "mg/L"]}
                 />
                 <Bar dataKey="o2" radius={[5, 5, 0, 0]}>
                   {pondOxygen.map((entry, i) => (

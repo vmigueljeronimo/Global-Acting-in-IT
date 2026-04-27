@@ -1,0 +1,15 @@
+services:
+  dashboard:
+    build:
+      context: .
+    container_name: arboretum-dashboard
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      # Set this to the URL where your backend API is hosted
+      # Examples:
+      #   http://192.168.1.50        (local network)
+      #   http://my-server.com       (domain)
+      #   http://my-server.com:8080  (custom port)
+      - BACKEND_URL=http://localhost:8080

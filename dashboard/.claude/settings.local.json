@@ -22,7 +22,8 @@
       "Bash(powershell -Command \"Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/trees' -Method POST -ContentType 'application/json' -Body '{\\\\\"commonName\\\\\":\\\\\"Test Oak\\\\\",\\\\\"scientificName\\\\\":\\\\\"Quercus testus\\\\\",\\\\\"description\\\\\":\\\\\"Test tree\\\\\",\\\\\"habitatType\\\\\":\\\\\"Forest\\\\\",\\\\\"typeID\\\\\":1}' -UseBasicParsing | Select-Object StatusCode, Content\")",
       "Bash(powershell -Command \"Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/elements' -Method POST -ContentType 'application/json' -Body '{\\\\\"elementName\\\\\":\\\\\"Test Location\\\\\",\\\\\"latitude\\\\\":43.7300,\\\\\"longitude\\\\\":-79.6150,\\\\\"qrCodeToken\\\\\":\\\\\"\\\\\"}' -UseBasicParsing | Select-Object StatusCode, Content\")",
       "PowerShell($data = \\(Invoke-WebRequest -Uri 'http://localhost:8080/api/monitoring/indicators' -UseBasicParsing\\).Content | ConvertFrom-Json; foreach \\($ind in $data\\) { Write-Host \"ID=$\\($ind.indicatorID\\)  cat=$\\($ind.kpiCategory\\)  pH=$\\($ind.phValue\\)\" })",
-      "PowerShell($trees = \\(Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/trees' -UseBasicParsing\\).Content | ConvertFrom-Json; foreach \\($t in $trees\\) { Write-Host \"ID=$\\($t.speciesID\\)  name=$\\($t.commonName\\)  habitat=$\\($t.habitatType\\)\" })"
+      "PowerShell($trees = \\(Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/trees' -UseBasicParsing\\).Content | ConvertFrom-Json; foreach \\($t in $trees\\) { Write-Host \"ID=$\\($t.speciesID\\)  name=$\\($t.commonName\\)  habitat=$\\($t.habitatType\\)\" })",
+      "Bash(docker-compose build *)"
     ],
     "additionalDirectories": [
       "c:\\Users\\migue\\OneDrive - Office 365 Fontys\\Desktop\\Global Acting in IT\\App\\backend",
