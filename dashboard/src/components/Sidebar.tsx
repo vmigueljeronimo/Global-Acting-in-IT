@@ -29,6 +29,7 @@ const nav = [
 const Sidebar = () => {
   const location = useLocation();
   const { dark } = useTheme();
+  const user = (() => { try { return JSON.parse(localStorage.getItem("user") || "{}"); } catch { return {}; } })();
 
   return (
     <aside style={{
@@ -80,6 +81,22 @@ const Sidebar = () => {
           );
         })}
       </nav>
+
+      {/* Logged in user */}
+      {user.name && (
+        <div style={{ marginTop: "auto", padding: "12px 14px", borderRadius: 10, background: dark ? "#111827" : "#f9fafb", border: `1px solid ${dark ? "#374151" : "#e5e7eb"}` }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 6 }}>Logged in as</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+            <div style={{ width: 30, height: 30, borderRadius: "50%", background: "#22c55e", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+              {user.name.charAt(0).toUpperCase()}
+            </div>
+            <div style={{ overflow: "hidden" }}>
+              <div style={{ fontWeight: 600, fontSize: 13, color: dark ? "#f9fafb" : "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.name}</div>
+              <div style={{ fontSize: 11, color: "#9ca3af", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 };
