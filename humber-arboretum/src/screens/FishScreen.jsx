@@ -159,6 +159,7 @@ export default function FishScreen() {
             scientific: f.scientificName,
             description: f.description,
             habitat: f.habitatType ?? '',
+            type: f.typeName ?? f.fishType ?? f.type ?? '',
             image: null,
           })));
         }
@@ -460,13 +461,26 @@ export default function FishScreen() {
               </div>
               <h2 className={styles.sheetName}>{current.name}</h2>
               <p className={styles.sheetScientific}>{current.scientific}</p>
-              {current.description ? <p className={styles.sheetDesc}>{current.description}</p> : null}
-              {current.habitat ? (
+              {(current.description || current.type || current.habitat) ? (
                 <div className={styles.sheetGrid}>
-                  <div className={`${styles.sheetItem} ${styles.sheetItemFull}`}>
-                    <span className={styles.sheetLabel}>Habitat</span>
-                    <span className={styles.sheetValue}>{current.habitat}</span>
-                  </div>
+                  {current.description ? (
+                    <div className={`${styles.sheetItem} ${styles.sheetItemFull}`}>
+                      <span className={styles.sheetLabel}>Description</span>
+                      <span className={styles.sheetValue}>{current.description}</span>
+                    </div>
+                  ) : null}
+                  {current.type ? (
+                    <div className={`${styles.sheetItem} ${!current.habitat ? styles.sheetItemFull : ''}`}>
+                      <span className={styles.sheetLabel}>Type</span>
+                      <span className={styles.sheetValue}>{current.type}</span>
+                    </div>
+                  ) : null}
+                  {current.habitat ? (
+                    <div className={`${styles.sheetItem} ${!current.type ? styles.sheetItemFull : ''}`}>
+                      <span className={styles.sheetLabel}>Habitat</span>
+                      <span className={styles.sheetValue}>{current.habitat}</span>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
