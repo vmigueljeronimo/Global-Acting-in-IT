@@ -14,14 +14,13 @@ public class AnalyticsIndicator
     [Key] 
     public int IndicatorID { get; set; }
     
-    // Foreign Key connecting this reading to the sensor that generated it.
-    public int SensorID { get; set; }
-
-    [ForeignKey("SensorID")]
-    public IotSensor? IotSensor { get; set; }
-
-    // The actual recorded value and when it was taken.
-    public float Value { get; set; }
+    // The actual recorded values from various sensors and when they were taken.
+    public float TemperatureValue { get; set; }
+    public float MoistureValue { get; set; }
+    public float AirQualityValue { get; set; }
+    public float PHValue { get; set; }
+    public float LightValue { get; set; }
+    public float HumidityValue { get; set; }
     public DateTime Timestamp { get; set; }
     
     // The category of data (e.g., 'Temperature'). Limited to 50 characters.
@@ -30,4 +29,7 @@ public class AnalyticsIndicator
 
     // Navigation property for 1:N relationship with Alert
     public ICollection<Alert> Alerts { get; set; } = new List<Alert>();
+
+    // Navigation property for 1:N relationship with IotSensors
+    public ICollection<IotSensor> IotSensors { get; set; } = new List<IotSensor>();
 }

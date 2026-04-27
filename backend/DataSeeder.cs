@@ -37,42 +37,53 @@ public static class DataSeeder
 
             var elements = new List<LandscapeElement>
             {
-                new LandscapeElement { ElementName = "Main Koi Pond", Latitude = 48.2082m, Longitude = 16.3738m, QRCodeToken = "POND-001", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[0], fishes[1] } },
-                new LandscapeElement { ElementName = "Oak Grove", Latitude = 48.2083m, Longitude = 16.3739m, QRCodeToken = "GROVE-001", TreeSpecies = new List<TreeSpecies> { trees[0] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Pine Forest", Latitude = 48.2084m, Longitude = 16.3740m, QRCodeToken = "FOREST-001", TreeSpecies = new List<TreeSpecies> { trees[1] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Lily Pond", Latitude = 48.2085m, Longitude = 16.3741m, QRCodeToken = "POND-002", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[2], fishes[5] } },
-                new LandscapeElement { ElementName = "Birch Walk", Latitude = 48.2086m, Longitude = 16.3742m, QRCodeToken = "WALK-001", TreeSpecies = new List<TreeSpecies> { trees[2] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Zen Garden", Latitude = 48.2087m, Longitude = 16.3743m, QRCodeToken = "GARDEN-001", TreeSpecies = new List<TreeSpecies> { trees[3], trees[5] }, FishSpecies = new List<FishSpecies>() }
-            };
-
-            var sensors = new List<IotSensor>
-            {
-                new IotSensor { SensorName = "Pond Water Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[0] },
-                new IotSensor { SensorName = "Grove Soil Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[1] },
-                new IotSensor { SensorName = "Forest Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[2] },
-                new IotSensor { SensorName = "Lily Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3] },
-                new IotSensor { SensorName = "Walk Light Level", SensorType = "Light", Status = "Inactive", LandscapeElement = elements[4] },
-                new IotSensor { SensorName = "Garden Humidity", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[5] }
+                new LandscapeElement { ElementName = "Main Koi Pond", Latitude = 43.727880m, Longitude = -79.601773m, QRCodeToken = "POND-001", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[0], fishes[1] } },
+                new LandscapeElement { ElementName = "Oak Grove", Latitude = 43.726534m, Longitude = -79.612134m, QRCodeToken = "GROVE-001", TreeSpecies = new List<TreeSpecies> { trees[0] }, FishSpecies = new List<FishSpecies>() },
+                new LandscapeElement { ElementName = "Pine Forest", Latitude = 43.723495m, Longitude = -79.611054m, QRCodeToken = "FOREST-001", TreeSpecies = new List<TreeSpecies> { trees[1] }, FishSpecies = new List<FishSpecies>() },
+                new LandscapeElement { ElementName = "Rexdale Pond", Latitude = 43.725717m, Longitude = -79.608475m, QRCodeToken = "POND-002", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[2], fishes[5] } },
+                new LandscapeElement { ElementName = "Birch Walk", Latitude = 43.725603m, Longitude = -79.604858m, QRCodeToken = "WALK-001", TreeSpecies = new List<TreeSpecies> { trees[2] }, FishSpecies = new List<FishSpecies>() },
+                new LandscapeElement { ElementName = "Zen Garden", Latitude = 43.727561m, Longitude = -79.616871m, QRCodeToken = "GARDEN-001", TreeSpecies = new List<TreeSpecies> { trees[3], trees[5] }, FishSpecies = new List<FishSpecies>() }
             };
 
             var indicators = new List<AnalyticsIndicator>
             {
-                new AnalyticsIndicator { Value = 22.5f, Timestamp = DateTime.UtcNow, KPICategory = "Temperature", IotSensor = sensors[0] },
-                new AnalyticsIndicator { Value = 45.0f, Timestamp = DateTime.UtcNow, KPICategory = "Moisture", IotSensor = sensors[1] },
-                new AnalyticsIndicator { Value = 98.0f, Timestamp = DateTime.UtcNow, KPICategory = "AirQuality", IotSensor = sensors[2] },
-                new AnalyticsIndicator { Value = 7.2f, Timestamp = DateTime.UtcNow, KPICategory = "pH", IotSensor = sensors[3] },
-                new AnalyticsIndicator { Value = 300.0f, Timestamp = DateTime.UtcNow, KPICategory = "Light", IotSensor = sensors[4] },
-                new AnalyticsIndicator { Value = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Humidity", IotSensor = sensors[5] }
+                // 3 Main Indicator Groups with 6 distinct sensor values each
+                new AnalyticsIndicator { TemperatureValue = 22.5f, MoistureValue = 45.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
+                new AnalyticsIndicator { TemperatureValue = 18.0f, MoistureValue = 30.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
+                new AnalyticsIndicator { TemperatureValue = 20.0f, MoistureValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
+            };
+
+            var sensors = new List<IotSensor>
+            {
+                // All 6 physical sensors linked to Indicator Group 1 (Main Koi Pond)
+                new IotSensor { SensorName = "Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Air Quality Sensor", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+
+                // All 6 physical sensors linked to Indicator Group 2 (Oak Grove)
+                new IotSensor { SensorName = "Grove Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Humidity Sensor", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+
+                // All 6 physical sensors linked to Indicator Group 3 (Rexdale Pond)
+                new IotSensor { SensorName = "Rexdale Pond Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Light", SensorType = "Light", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Humidity", SensorType = "Humidity", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] }
             };
 
             var alerts = new List<Alert>
             {
-                new Alert { MinValue = 15.0f, MaxValue = 25.0f, WarningMessage = "Temp outside optimal range", ColorCode = "#FF0000", AnalyticsIndicator = indicators[0] },
-                new Alert { MinValue = 30.0f, MaxValue = 60.0f, WarningMessage = "Moisture too low", ColorCode = "#FFA500", AnalyticsIndicator = indicators[1] },
-                new Alert { MinValue = 90.0f, MaxValue = 100.0f, WarningMessage = "Air quality dropping", ColorCode = "#FFFF00", AnalyticsIndicator = indicators[2] },
-                new Alert { MinValue = 6.5f, MaxValue = 8.0f, WarningMessage = "pH imbalance", ColorCode = "#FF0000", AnalyticsIndicator = indicators[3] },
-                new Alert { MinValue = 100.0f, MaxValue = 500.0f, WarningMessage = "Low light warning", ColorCode = "#FFA500", AnalyticsIndicator = indicators[4] },
-                new Alert { MinValue = 40.0f, MaxValue = 80.0f, WarningMessage = "Humidity warning", ColorCode = "#FFFF00", AnalyticsIndicator = indicators[5] }
+                new Alert { MinValue = 90.0f, MaxValue = 100.0f, WarningMessage = "Pond Health Dropping", ColorCode = "#FFA500", AnalyticsIndicator = indicators[0] },
+                new Alert { MinValue = 80.0f, MaxValue = 100.0f, WarningMessage = "Grove Vitality Low", ColorCode = "#FFFF00", AnalyticsIndicator = indicators[1] }
             };
 
             var interactions = new List<Interaction>
