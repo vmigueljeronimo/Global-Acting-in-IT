@@ -27,6 +27,9 @@ public class IotSensor
     [MaxLength(20)]
     public string Status { get; set; } = string.Empty;
 
-    // Navigation property for 1:N relationship with AnalyticsIndicator
-    public ICollection<AnalyticsIndicator> AnalyticsIndicators { get; set; } = new List<AnalyticsIndicator>();
+    // Foreign Key connecting this sensor to its parent Analytics Indicator group
+    public int? IndicatorID { get; set; }
+
+    [ForeignKey("IndicatorID")]
+    public AnalyticsIndicator? AnalyticsIndicator { get; set; }
 }

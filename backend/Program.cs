@@ -23,7 +23,14 @@ builder.Services.AddScoped<UserService>();
 
 // --- 3. OpenAPI/Swagger ---
 builder.Services.AddEndpointsApiExplorer(); 
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(); 
+
+// Fix circular reference when EF Core includes navigation properties
+builder.Services.ConfigureHttpJsonOptions(options => {
+ 
+    options.SerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+ 
+});
 
 var app = builder.Build();
 

@@ -31,3 +31,4 @@ services:
     environment:
       ASPNETCORE_URLS: "http://+:80"
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=contactdb;Username=postgres;Password=postgres"
+      ConnectionStrings__ArboretumConnection: "Host=db;Port=5432;Database=arboretumdb;Username=postgres;Password=postgres"

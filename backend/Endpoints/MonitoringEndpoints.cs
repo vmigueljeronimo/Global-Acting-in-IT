@@ -13,6 +13,10 @@ public static class MonitoringEndpoints
         group.MapGet("/sensors", async (MonitoringService service) => 
             await service.GetAllSensorsAsync());
 
+        // Get a specific sensor by ID
+        group.MapGet("/sensors/{id:int}", async (int id, MonitoringService service) => 
+            await service.GetSensorByIdAsync(id) is { } sensor ? Results.Ok(sensor) : Results.NotFound());
+
         // Register a new hardware sensor
         group.MapPost("/sensors", async (IotSensor sensor, MonitoringService service) =>
         {
@@ -23,10 +27,19 @@ public static class MonitoringEndpoints
         group.MapGet("/sensors/{sensorId:int}/readings", async (int sensorId, MonitoringService service) => 
             await service.GetSensorReadingsAsync(sensorId));
 
-        group.MapPost("/readings", async (AnalyticsIndicator reading, MonitoringService service) =>
+        // Get all indicator groups
+        group.MapGet("/indicators", async (MonitoringService service) => 
+            await service.GetAllIndicatorsAsync());
+
+        // Get a specific indicator group
+        group.MapGet("/indicators/{id:int}", async (int id, MonitoringService service) => 
+            await service.GetIndicatorByIdAsync(id) is { } indicator ? Results.Ok(indicator) : Results.NotFound());
+
+        // Post a new indicator group (replaces old /readings endpoint)
+        group.MapPost("/indicators", async (AnalyticsIndicator indicator, MonitoringService service) =>
         {
-            var created = await service.RecordReadingAsync(reading);
-            return Results.Created($"/api/monitoring/readings/{created.IndicatorID}", created);
+            var created = await service.RecordReadingAsync(indicator);
+            return Results.Created($"/api/monitoring/indicators/{created.IndicatorID}", created);
         });
 
         // Get all alerts
