@@ -225,7 +225,7 @@ const Login = () => {
                     className="login-input"
                     type={showPassword ? "text" : "password"} placeholder="Enter your password"
                     value={password}
-                    onChange={e => { setPassword(e.target.value); setError(""); if (mode === "register") validatePassword(e.target.value); }}
+                    onChange={e => { setPassword(e.target.value); setError(""); validatePassword(e.target.value); }}
                     required
                     style={{ paddingRight: 40, borderColor: passwordError ? "#ef4444" : undefined }}
                   />
@@ -253,7 +253,7 @@ const Login = () => {
                     )}
                   </button>
                 </div>
-                {passwordError && mode === "register" && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#ef4444" }}>{passwordError}</p>}
+                {passwordError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#ef4444" }}>{passwordError}</p>}
               </div>
 
               <button className="login-btn" type="submit" disabled={loading}>
