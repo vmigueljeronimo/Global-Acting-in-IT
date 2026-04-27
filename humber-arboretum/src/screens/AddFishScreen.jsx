@@ -31,6 +31,23 @@ export default function AddFishScreen() {
     setError(null);
 
     try {
+      let uploadedFileName = null;
+      const file = fileInputRef.current?.files?.[0];
+      if (file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const uploadRes = await fetch('/api/pictures/', {
+          method: 'POST',
+          body: formData,
+        });
+        if (uploadRes.ok) {
+          const uploadData = await uploadRes.json();
+          uploadedFileName = uploadData.fileName || uploadData.FileName;
+        } else {
+          console.error('Failed to upload picture');
+        }
+      }
+
       const res = await fetch('/api/arboretum/fish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -40,6 +57,7 @@ export default function AddFishScreen() {
           description: description.trim(),
           habitatType: habitat.trim(),
           typeID: 0,
+          imageFileName: uploadedFileName,
         }),
       });
 
