@@ -11,3 +11,6 @@ obj/
 .vs/
 
 *.png
+
+# Ignore the pictures directory
+pictures/

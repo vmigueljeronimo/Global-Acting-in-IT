@@ -62,5 +62,6 @@ app.MapArboretumEndpoints();
 app.MapMonitoringEndpoints();
 app.MapEngagementEndpoints();
 app.MapUserEndpoints();
+app.MapPictureEndpoints();
 
 app.Run();
