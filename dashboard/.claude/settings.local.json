@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npm install *)",
+      "Read(//c/Users/migue/OneDrive - Office 365 Fontys/Desktop/Global Acting in IT/App/**)",
+      "Bash(docker-compose up *)",
+      "Bash(curl -s http://localhost:8080/hello)",
+      "Bash(curl -s http://localhost:8080/api/arboretum/elements)",
+      "Bash(curl -s -o - \"http://localhost:8080/api/arboretum/elements\")",
+      "Bash(powershell -Command \"Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/elements' -UseBasicParsing | Select-Object -ExpandProperty Content\")",
+      "PowerShell(Invoke-WebRequest -Uri 'http://localhost:8080/hello' -UseBasicParsing)",
+      "PowerShell($r = Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/elements' -UseBasicParsing -ErrorAction SilentlyContinue; Write-Host \"Status: $\\($r.StatusCode\\)\"; Write-Host \"Content: $\\($r.Content\\)\")",
+      "Bash(powershell -Command \"\\(Invoke-WebRequest -Uri 'http://localhost:8080/api/arboretum/elements' -UseBasicParsing\\).Content\")",
+      "Bash(npx tsc *)",
+      "Bash(powershell -Command \"\\(Invoke-WebRequest -Uri 'http://localhost:8080/api/monitoring/sensors' -UseBasicParsing\\).Content\")",
+      "Bash(docker-compose down *)",
+      "Bash(powershell -Command \"\\(Invoke-WebRequest -Uri 'http://localhost:8080/api/monitoring/indicators' -UseBasicParsing\\).Content\")"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\migue\\OneDrive - Office 365 Fontys\\Desktop\\Global Acting in IT\\App\\backend"
+    ]
+  }
+}

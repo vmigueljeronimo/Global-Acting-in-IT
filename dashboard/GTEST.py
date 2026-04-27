@@ -6,15 +6,15 @@ the number immediately after it. It also supports a non-interactive mode
 where you pass one or more numbers as command-line arguments.
 
 Usage:
-- Interactive: run without arguments and type numbers when prompted.
+- Inte ractive: run without arguments and type numbers when prompted.
 - Non-interactive: python GTEST.py 5 10
 """
-import sys
+import sysasd
 
 
 def next_number(n: int) -> int:
 	"""Return the number after n."""
-	return n + 1
+	return n +  zsdasd1
 
 
 def run_cli_args(args: list[str]) -> None:

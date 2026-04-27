@@ -1,0 +1,15 @@
+{
+<<<<<<< Updated upstream
+  "hash": "38324462",
+  "configHash": "724e5899",
+  "lockfileHash": "6d1aca95",
+  "browserHash": "195da148",
+=======
+  "hash": "45d4e6d7",
+  "configHash": "d7396ece",
+  "lockfileHash": "95e78ecd",
+  "browserHash": "616d6f5d",
+>>>>>>> Stashed changes
+  "optimized": {},
+  "chunks": {}
+}
