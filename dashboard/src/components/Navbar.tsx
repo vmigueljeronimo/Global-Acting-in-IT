@@ -62,7 +62,7 @@ const Navbar = () => {
               display: "flex", alignItems: "center", justifyContent: "center",
               width: 36, height: 36, borderRadius: 9, border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`,
               background: dark ? "#374151" : "#f9fafb", cursor: "pointer",
-              color: dark ? "#f9fafb" : "#6b7280", transition: "all 0.15s", border: `1px solid ${dark ? "#4b5563" : "#e5e7eb"}`,
+              color: dark ? "#f9fafb" : "#6b7280", transition: "all 0.15s",
             }}
           >
             {dark ? <Sun size={16} /> : <Moon size={16} />}
