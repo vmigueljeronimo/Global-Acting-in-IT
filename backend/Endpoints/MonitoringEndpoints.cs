@@ -1,7 +1,7 @@
-using Lab.Model;
-using Lab.Services;
+using Arboretum.Backend.Model;
+using Arboretum.Backend.Services;
 
-namespace Lab.Endpoints;
+namespace Arboretum.Backend.Endpoints;
 
 public static class MonitoringEndpoints
 {

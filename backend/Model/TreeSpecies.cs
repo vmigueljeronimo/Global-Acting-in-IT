@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 // Acts as an encyclopedia entry for trees found in the park.
 // Maps to the "TreeSpecies" table in the database.

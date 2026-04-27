@@ -1,13 +1,15 @@
-using Lab.Model;
-using Lab.Services;
-using Lab.Seeder;
-using Lab.Endpoints;
+using Arboretum.Backend.Model;
+using Arboretum.Backend.Services;
+using Arboretum.Backend.Seeder;
+using Arboretum.Backend.Endpoints;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // --- 1. Register Databases ---
-builder.Services.AddDbContext<ContactDbContext>(options =>
+builder.Services.AddDbContext<UserDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDbContext<ArboretumDbContext>(options =>
@@ -17,10 +19,11 @@ builder.Services.AddDbContext<ArboretumDbContext>(options =>
 builder.Services.AddScoped<ArboretumService>();
 builder.Services.AddScoped<MonitoringService>();
 builder.Services.AddScoped<EngagementService>();
+builder.Services.AddScoped<UserService>();
 
 // --- 3. OpenAPI/Swagger ---
 builder.Services.AddEndpointsApiExplorer(); 
-builder.Services.AddSwaggerGen();           
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
@@ -33,8 +36,8 @@ using (var scope = app.Services.CreateScope())
     // Seed the database with mock data
     DataSeeder.Seed(arboretumDb);
 
-    var contactDb = scope.ServiceProvider.GetRequiredService<ContactDbContext>();
-    contactDb.Database.EnsureCreated();
+    var userDb = scope.ServiceProvider.GetRequiredService<UserDbContext>();
+    userDb.Database.EnsureCreated();
 }
 
 // --- 5. Middleware Pipeline ---
@@ -51,5 +54,6 @@ app.MapGet("/hello/{name}", (string name) => $"Hello {name}!");
 app.MapArboretumEndpoints();
 app.MapMonitoringEndpoints();
 app.MapEngagementEndpoints();
+app.MapUserEndpoints();
 
 app.Run();

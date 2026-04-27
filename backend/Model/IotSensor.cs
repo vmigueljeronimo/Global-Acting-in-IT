@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 // Represents a physical hardware sensor installed at a landscape element.
 // Maps to the "IotSensors" table in the database.

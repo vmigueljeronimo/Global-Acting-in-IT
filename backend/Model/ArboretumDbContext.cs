@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 // The Database Context (The "Manager")
 // Inherits from DbContext, which gives it the power to connect to the database and translate C# into SQL.

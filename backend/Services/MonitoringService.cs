@@ -1,7 +1,7 @@
-using Lab.Model;
+using Arboretum.Backend.Model;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Services;
+namespace Arboretum.Backend.Services;
 
 public class MonitoringService
 {
