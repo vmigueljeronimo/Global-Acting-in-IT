@@ -7,6 +7,13 @@
   background: var(--bg-app);
 }
 
+.errorMsg {
+  color: #c0392b;
+  font-size: 0.875rem;
+  text-align: center;
+  margin: 0 1rem 0.5rem;
+}
+
 /* ── Photo picker ─────────────────────────────────────────────── */
 .photoSection {
   display: flex;

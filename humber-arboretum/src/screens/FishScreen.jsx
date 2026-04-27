@@ -36,14 +36,13 @@ export default function FishScreen() {
   const [loading, setLoading] = useState(true);
   const [index,   setIndex]   = useState(0);
   const [customFish, setCustomFish] = useState([]);
+  const [infoOpen, setInfoOpen] = useState(false);
   const cardRef = useRef(null);
   const imageRef = useRef(null);
   const wrapperRef = useRef(null);
   const bgRef = useRef(null);
   const rippleRef = useRef(null);
   const lilyRef = useRef(null);
-  const leftRef = useRef(null);
-  const rightRef = useRef(null);
   const reedLeftRef = useRef(null);
   const reedRightRef = useRef(null);
   const fishShadowRef = useRef(null);
@@ -76,7 +75,7 @@ export default function FishScreen() {
   const allSpecies = [...species, ...customFish];
   const current = allSpecies[index] ?? allSpecies[0];
 
-  // photo for the current fish: localStorage override → fishData URL → null
+  // photo for the current fish: localStorage override → backend URL → null
   const currentPhoto = customPhotos[current?.id] || current?.image || null;
 
   function handlePickPhoto(e) {
@@ -300,10 +299,6 @@ export default function FishScreen() {
       card.style.transform = `translate3d(0, 0, 20px)`;
       image.style.transform = `translate3d(${s.px * 0.12}px, ${s.py * 0.12}px, 10px) scale(1.02)`;
 
-      // ── Midground: info panels move same direction, less magnitude ──
-      if (leftRef?.current)  leftRef.current.style.transform  = `translate3d(${s.px * 0.6}px, ${s.py * 0.6}px, 0)`;
-      if (rightRef?.current) rightRef.current.style.transform = `translate3d(${s.px * 0.6}px, ${s.py * 0.6}px, 0)`;
-
       // ── Background layers ──
       if (bg) bg.style.transform = `translate3d(${s.px * 0.18}px, ${s.py * 0.18}px, 0px) scale(1.03)`;
       if (ripple) ripple.style.transform = `translate3d(${s.px * 0.08}px, ${s.py * 0.08}px, 0px) scale(1.01)`;
@@ -412,20 +407,9 @@ export default function FishScreen() {
                 <IconChevronLeft size={16} color="#1a6b45" />
               </button>
 
-              {/* 3D parallax container — only panels + circle, no buttons */}
+              {/* 3D parallax container */}
               <div className={styles.centerWrap} ref={wrapperRef}>
                 <div className={styles.centerArea}>
-                  <div className={`${styles.sidePanel} ${styles.leftPanel}`} ref={leftRef}>
-                    <div className={styles.infoRect}>
-                      <div className={styles.rectTitle}>{current.name}</div>
-                      <div className={styles.rectSub}>{current.scientific}</div>
-                    </div>
-                    <div className={styles.infoRect}>
-                      <div className={styles.rectTitle}>{strings.sizeLabel}</div>
-                      <div className={styles.rectSub}>{formatSize(current.size)} • {current.habitat}</div>
-                    </div>
-                  </div>
-
                   <div className={styles.circleWrap} ref={circleWrapRef}>
                     <div className={styles.circle} ref={cardRef}>
                       <div className={styles.circleInner} ref={imageRef}>
@@ -436,31 +420,28 @@ export default function FishScreen() {
                         />
                       </div>
                       <div className={styles.statusBadge}>{current.status}</div>
-                    </div>
-                  </div>
-
-                  {/* Hidden file input for photo picking */}
-                  <input
-                    ref={photoInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePickPhoto}
-                    style={{ display: 'none' }}
-                    aria-hidden="true"
-                  />
-
-                  <div className={`${styles.sidePanel} ${styles.rightPanel}`} ref={rightRef}>
-                    <div className={styles.infoRect}>
-                      <div className={styles.rectTitle}>{strings.iucnLabel}</div>
-                      <div className={styles.rectSub}>{current.conservation}</div>
-                    </div>
-                    <div className={styles.infoRect}>
-                      <div className={styles.rectTitle}>{strings.sightingsLabel}</div>
-                      <div className={styles.rectSub}>{current.sightings} • {current.status}</div>
+                      <button
+                        className={styles.infoBtn}
+                        onTouchStart={e => e.stopPropagation()}
+                        onTouchEnd={e => { e.stopPropagation(); e.preventDefault(); setInfoOpen(true); }}
+                        onClick={e => { e.stopPropagation(); setInfoOpen(true); }}
+                        aria-label="Show fish info"
+                        type="button"
+                      >i</button>
                     </div>
                   </div>
                 </div>
               </div>
+
+              {/* Hidden file input for photo picking */}
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePickPhoto}
+                style={{ display: 'none' }}
+                aria-hidden="true"
+              />
 
               <button
                 className={styles.circleNav}
@@ -476,6 +457,44 @@ export default function FishScreen() {
               <IconPlus size={16} />
               {strings.addSpecies}
             </button>
+          </>
+        )}
+
+        {/* Info sheet overlay */}
+        {infoOpen && current && (
+          <>
+            <div className={styles.sheetOverlay} onClick={() => setInfoOpen(false)} />
+            <div className={styles.infoSheet}>
+              <button className={styles.sheetClose} onClick={() => setInfoOpen(false)} aria-label="Close">✕</button>
+              <div className={styles.sheetPhotoWrap}>
+                <FishPhoto
+                  src={currentPhoto}
+                  alt={current.name}
+                  onPickPhoto={() => { setInfoOpen(false); photoInputRef.current?.click(); }}
+                />
+              </div>
+              <h2 className={styles.sheetName}>{current.name}</h2>
+              <p className={styles.sheetScientific}>{current.scientific}</p>
+              {current.description ? <p className={styles.sheetDesc}>{current.description}</p> : null}
+              <div className={styles.sheetGrid}>
+                <div className={styles.sheetItem}>
+                  <span className={styles.sheetLabel}>{strings.sizeLabel}</span>
+                  <span className={styles.sheetValue}>{formatSize(current.size)}</span>
+                </div>
+                <div className={styles.sheetItem}>
+                  <span className={styles.sheetLabel}>Habitat</span>
+                  <span className={styles.sheetValue}>{current.habitat}</span>
+                </div>
+                <div className={styles.sheetItem}>
+                  <span className={styles.sheetLabel}>{strings.iucnLabel}</span>
+                  <span className={styles.sheetValue}>{current.conservation}</span>
+                </div>
+                <div className={styles.sheetItem}>
+                  <span className={styles.sheetLabel}>{strings.sightingsLabel}</span>
+                  <span className={styles.sheetValue}>{current.sightings}</span>
+                </div>
+              </div>
+            </div>
           </>
         )}
 

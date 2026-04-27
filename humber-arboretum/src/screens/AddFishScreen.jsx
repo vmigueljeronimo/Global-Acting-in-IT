@@ -10,53 +10,47 @@ export default function AddFishScreen() {
   const fileInputRef = useRef(null);
 
   const [imagePreview, setImagePreview] = useState(null);
-  const [imageBase64, setImageBase64] = useState(null);
   const [name, setName] = useState('');
   const [scientific, setScientific] = useState('');
   const [size, setSize] = useState('');
   const [habitat, setHabitat] = useState('');
   const [conservation, setConservation] = useState('');
   const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
 
   function handleImageChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const preview = URL.createObjectURL(file);
-    setImagePreview(preview);
-
-    // Convert to base64 for localStorage persistence
-    const reader = new FileReader();
-    reader.onload = ev => setImageBase64(ev.target.result);
-    reader.readAsDataURL(file);
+    setImagePreview(URL.createObjectURL(file));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const newFish = {
-      id: Date.now(),
-      image: imageBase64 || null,
-      emoji: '🐟',
-      name: name || 'Unnamed',
-      scientific: scientific || '',
-      size: size || '—',
-      habitat: habitat || '—',
-      conservation: conservation || '—',
-      sightings: 0,
-      status: 'New record',
-      description: description || '',
-    };
+    setSubmitting(true);
+    setError(null);
 
     try {
-      const raw = localStorage.getItem('customFish');
-      const arr = raw ? JSON.parse(raw) : [];
-      arr.push(newFish);
-      localStorage.setItem('customFish', JSON.stringify(arr));
-    } catch (err) {
-      console.error('failed to save custom fish', err);
-    }
+      const res = await fetch('/api/arboretum/fish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          commonName: name.trim() || 'Unnamed',
+          scientificName: scientific.trim(),
+          description: description.trim(),
+          habitatType: habitat.trim(),
+          typeID: 0,
+        }),
+      });
 
-    navigate('/fish');
+      if (!res.ok) throw new Error(`Server responded with ${res.status}`);
+      navigate('/fish');
+    } catch (err) {
+      console.error('Failed to save fish:', err);
+      setError('Could not save. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -99,7 +93,7 @@ export default function AddFishScreen() {
               <button
                 type="button"
                 className={styles.removePhotoBtn}
-                onClick={() => { setImagePreview(null); setImageBase64(null); }}
+                onClick={() => setImagePreview(null)}
               >
                 {strings.addFishRemovePhoto ?? 'Remove photo'}
               </button>
@@ -166,12 +160,14 @@ export default function AddFishScreen() {
             </label>
           </div>
 
+          {error && <p className={styles.errorMsg}>{error}</p>}
+
           <div className={styles.actions}>
-            <button type="button" className={styles.cancelBtn} onClick={() => navigate(-1)}>
+            <button type="button" className={styles.cancelBtn} onClick={() => navigate(-1)} disabled={submitting}>
               {strings.addFishCancel}
             </button>
-            <button type="submit" className={styles.submitBtn}>
-              {strings.addFishSave}
+            <button type="submit" className={styles.submitBtn} disabled={submitting}>
+              {submitting ? 'Saving…' : strings.addFishSave}
             </button>
           </div>
 
