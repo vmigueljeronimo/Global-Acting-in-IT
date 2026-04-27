@@ -1,0 +1,11 @@
+services:
+  dashboard:
+    # Replace with your actual project path
+    image: git.technikum-wien.at:5050/global-acting-in-it/unlymmited-potential/dashboard:latest
+    container_name: arboretum-dashboard
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      # Nginx will use this to replace ${BACKEND_URL} in your template
+      - BACKEND_URL=http://172.16.20.20:80

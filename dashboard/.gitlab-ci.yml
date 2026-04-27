@@ -1,0 +1,44 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  # IP for the Dashboard VM (DMZ)
+  DASHBOARD_IP: "172.16.10.30"
+
+build_dashboard:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    # 1. Login to project registry
+    - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
+    
+    # 2. Build and push using the branch name (SLUG) as the tag
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+    
+    # 3. Tag 'latest' if on main
+    - |
+      if [ "$CI_COMMIT_BRANCH" == "main" ]; then
+        docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG $CI_REGISTRY_IMAGE:latest
+        docker push $CI_REGISTRY_IMAGE:latest
+      fi
+
+deploy_dashboard:
+  stage: deploy
+  image: alpine:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  before_script:
+    - apk add sshpass openssh-client
+  script:
+    # 1. Copy the dashboard compose file to the VM
+    - sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no docker-compose.dashboard.yml student@$DASHBOARD_IP:~/docker-compose.yml
+    
+    # 2. Login, Pull, and Start
+    - sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no student@$DASHBOARD_IP "docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY && docker compose pull && docker compose up -d"
