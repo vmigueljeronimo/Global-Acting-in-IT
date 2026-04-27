@@ -4,16 +4,53 @@ import humberLogo from "../assets/humber-logo.png";
 
 const Login = () => {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("");
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const clearForm = () => { setName(""); setEmail(""); setPassword(""); setError(""); };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === "admin" && password === "admin123") {
-      navigate("/");
-    } else {
-      setError("Invalid username or password.");
+    setError("");
+    setLoading(true);
+    try {
+      if (mode === "login") {
+        const res = await fetch("/api/users/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ Email: email, Password: password }),
+        });
+        if (!res.ok) { setError("Invalid email or password."); return; }
+        const user = await res.json();
+        localStorage.setItem("user", JSON.stringify(user));
+        navigate("/");
+      } else {
+        const res = await fetch("/api/users/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ Name: name, Email: email, Password: password }),
+        });
+        if (!res.ok) { setError("Registration failed. Email may already be in use."); return; }
+        // Auto-login after register
+        const loginRes = await fetch("/api/users/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ Email: email, Password: password }),
+        });
+        if (!loginRes.ok) { setError("Registered! Please sign in."); setMode("login"); return; }
+        const user = await loginRes.json();
+        localStorage.setItem("user", JSON.stringify(user));
+        navigate("/");
+      }
+    } catch {
+      setError("Could not reach the server. Make sure the backend is running.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -45,8 +82,13 @@ const Login = () => {
           font-family: 'DM Sans', sans-serif;
           letter-spacing: 0.01em;
         }
-        .login-btn:hover { background: #1f2937; }
-        .login-btn:active { transform: scale(0.99); }
+        .login-btn:hover:not(:disabled) { background: #1f2937; }
+        .login-btn:active:not(:disabled) { transform: scale(0.99); }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        input::-ms-reveal, input::-ms-clear { display: none; }
+        input::-webkit-credentials-auto-fill-button { display: none; }
+        .mode-link { background: none; border: none; color: #22c55e; font-weight: 600;
+          cursor: pointer; font-size: 13px; padding: 0; text-decoration: underline; }
       `}</style>
 
       <div style={{
@@ -57,21 +99,23 @@ const Login = () => {
       }}>
         <div style={{ width: "100%", maxWidth: 400 }}>
 
-          {/* Logo — same as Navbar */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 32 }}>
             <img src={humberLogo} alt="Humber Arboretum" style={{ height: 80 }} />
           </div>
 
-          {/* Card */}
           <div style={{
             background: "#fff", borderRadius: 18,
             boxShadow: "0 8px 40px rgba(0,0,0,0.08)",
             padding: "32px 32px 28px",
             border: "1px solid #f0f0f0"
           }}>
-            <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111", margin: "0 0 4px" }}>Sign In</h3>
-            <p style={{ color: "#9ca3af", fontSize: 13, margin: "0 0 24px" }}>
-              Enter your credentials to access the dashboard
+            <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111", margin: "0 0 4px", textAlign: "center" }}>
+              {mode === "login" ? "Sign In" : "Create Account"}
+            </h3>
+            <p style={{ color: "#9ca3af", fontSize: 13, margin: "0 0 24px", textAlign: "center" }}>
+              {mode === "login"
+                ? "Enter your credentials to access the dashboard"
+                : "Register to access the dashboard"}
             </p>
 
             {error && (
@@ -85,20 +129,43 @@ const Login = () => {
             )}
 
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {mode === "register" && (
+                <div>
+                  <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
+                    Name
+                  </label>
+                  <div style={{ position: "relative" }}>
+                    <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }}>
+                      <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                        <circle cx={12} cy={8} r={4}/><path d="M4 20v-1a8 8 0 0 1 16 0v1"/>
+                      </svg>
+                    </span>
+                    <input
+                      className="login-input"
+                      type="text" placeholder="Your full name"
+                      value={name} onChange={e => { setName(e.target.value); setError(""); }}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
-                  Username
+                  Email
                 </label>
                 <div style={{ position: "relative" }}>
                   <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }}>
                     <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                      <circle cx={12} cy={8} r={4}/><path d="M4 20v-1a8 8 0 0 1 16 0v1"/>
+                      <rect x={2} y={4} width={20} height={16} rx={2}/>
+                      <path d="m2 7 10 7 10-7"/>
                     </svg>
                   </span>
                   <input
                     className="login-input"
-                    type="text" placeholder="Enter your username"
-                    value={username} onChange={e => { setUsername(e.target.value); setError(""); }}
+                    type="email" placeholder="Enter your email"
+                    value={email} onChange={e => { setEmail(e.target.value); setError(""); }}
+                    required
                   />
                 </div>
               </div>
@@ -115,23 +182,52 @@ const Login = () => {
                   </span>
                   <input
                     className="login-input"
-                    type="password" placeholder="Enter your password"
+                    type={showPassword ? "text" : "password"} placeholder="Enter your password"
                     value={password} onChange={e => { setPassword(e.target.value); setError(""); }}
+                    required
+                    style={{ paddingRight: 40 }}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(v => !v)}
+                    style={{
+                      position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
+                      background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: 0,
+                      display: "flex", alignItems: "center",
+                    }}
+                    tabIndex={-1}
+                  >
+                    {showPassword ? (
+                      <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                      </svg>
+                    ) : (
+                      <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx={12} cy={12} r={3}/>
+                      </svg>
+                    )}
+                  </button>
                 </div>
               </div>
 
-              <button className="login-btn" type="submit">Sign In</button>
+              <button className="login-btn" type="submit" disabled={loading}>
+                {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Register"}
+              </button>
             </form>
 
-            {/* Demo credentials hint */}
-            <div style={{
-              marginTop: 20, padding: "10px 14px",
-              background: "#f9fafb", borderRadius: 8,
-              border: "1px solid #f0f0f0", fontSize: 12, color: "#6b7280"
-            }}>
-              <span style={{ fontWeight: 600 }}>Demo credentials: </span>
-              admin / admin123
+            <div style={{ marginTop: 20, textAlign: "center", fontSize: 13, color: "#6b7280" }}>
+              {mode === "login" ? (
+                <>Don't have an account?{" "}
+                  <button className="mode-link" onClick={() => { setMode("register"); clearForm(); }}>Register</button>
+                </>
+              ) : (
+                <>Already have an account?{" "}
+                  <button className="mode-link" onClick={() => { setMode("login"); clearForm(); }}>Sign In</button>
+                </>
+              )}
             </div>
           </div>
         </div>
