@@ -588,8 +588,8 @@ const Water: React.FC = () => {
         <MapContainer center={mapCenter} zoom={15}
           style={{ width: "100%", height: "500px", borderRadius: "14px" }}>
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Wikimedia'
-            url="https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}{r}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {showHeatmap && <HeatmapLayer gradient={activeGradient} dark={dark} points={heatPoints} />}
           <FitBoundsToMarkers positions={ponds.filter(p => p.pos !== null).map(p => p.pos!)} />
