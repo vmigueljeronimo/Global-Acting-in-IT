@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 
 // Maps to the "Alerts" table in the database.

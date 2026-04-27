@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 // Represents a physical location in the park (e.g., a specific tree or pond).
 // Maps to the "LandscapeElements" table in the database.

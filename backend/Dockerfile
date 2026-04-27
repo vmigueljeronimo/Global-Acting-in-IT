@@ -1,6 +1,6 @@
 
 #Uses the dhi/dotnet .NET 10 SDK image for building the app
-FROM dhi.io/dotnet:10-sdk AS build
+FROM dhi.io/dotnet:9-sdk AS build
 
 #Sets the working directory inside the container to /src
 #All following commands run from /src
@@ -20,7 +20,7 @@ COPY . .
 RUN dotnet publish "./Arboretum.Backend.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 #Starts the runtime stage using the ASP.NET runtime image.
-FROM dhi.io/aspnetcore:10
+FROM dhi.io/aspnetcore:9
 #needs to be changed to runtime image when available
 
 #Sets the working directory for the runtime image to /app

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 // Represents a visitor interaction (e.g., scanning a QR code) with a specific landscape element.
 // Maps to the "Interactions" table in the database.

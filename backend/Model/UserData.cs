@@ -1,19 +1,24 @@
 //Contact data model
-namespace Lab.Model;
+using System.ComponentModel.DataAnnotations;
+
+namespace Arboretum.Backend.Model;
 
 // This class acts as a blueprint for a single entry in the address book.
 // Maps to the "Contacts" table in the database.
-class ContactData
+public class UserData
 {
-    // Primary Key for the table. EF Core automatically assumes 'Id' is the Primary Key.
+    [Key]
     public int Id { get; set; }
     
-    // Initialized to string.Empty to avoid null reference exceptions.
+    [Required]
+    [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(150)]
     public string Email { get; set; } = string.Empty;
-    
-    // The '?' means this property is allowed to be null (optional field).
+    [Required]
+    public string Password { get; set; } = string.Empty;
+    [MaxLength(20)]
     public string? Phone { get; set; }
   
 }
- 

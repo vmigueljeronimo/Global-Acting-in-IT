@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
-namespace Lab.Model;
+namespace Arboretum.Backend.Model;
 
 // Represents a data reading (like temperature or soil moisture) taken by an IoT sensor.
 // Maps to the "AnalyticsIndicators" table in the database.

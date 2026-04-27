@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Lab.Model;
+using Arboretum.Backend.Model;
 
-namespace Lab.Seeder;
+namespace Arboretum.Backend.Seeder;
 
 // This class is responsible for seeding the database with initial mock data.
 // It checks if the database is empty and, if so, populates it with sample entries for testing and development purposes.
