@@ -430,6 +430,10 @@
   gap: 3px;
 }
 
+.sheetItemFull {
+  grid-column: 1 / -1;
+}
+
 .sheetLabel {
   font-size: 10px;
   text-transform: uppercase;

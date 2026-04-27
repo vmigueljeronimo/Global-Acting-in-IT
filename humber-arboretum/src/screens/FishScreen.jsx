@@ -31,7 +31,7 @@ function FishPhoto({ src, alt, onPickPhoto }) {
 // ── Main screen ─────────────────────────────────────────────────
 export default function FishScreen() {
   const navigate = useNavigate();
-  const { unit, strings, reduceMotion } = useSettings();
+  const { strings, reduceMotion } = useSettings();
   const [species, setSpecies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [index,   setIndex]   = useState(0);
@@ -90,15 +90,6 @@ export default function FishScreen() {
     };
     reader.readAsDataURL(file);
     e.target.value = '';
-  }
-
-  function formatSize(sizeString) {
-    if (unit === 'metric') return sizeString;
-    const match = sizeString.match(/(\d+(?:\.\d+)?)–(\d+(?:\.\d+)?)/);
-    if (!match) return sizeString.replace(/cm/g, 'inches');
-    const first = Math.round(Number(match[1]) * 0.393701);
-    const second = Math.round(Number(match[2]) * 0.393701);
-    return `${first}–${second} in`;
   }
 
   const [cameraActive, setCameraActive] = useState(false);
@@ -167,13 +158,8 @@ export default function FishScreen() {
             name: f.commonName,
             scientific: f.scientificName,
             description: f.description,
-            habitat: f.habitatType ?? 'Unknown',
-            size: 'Unknown',
-            conservation: 'Unknown',
-            sightings: 0,
-            status: 'Unknown',
+            habitat: f.habitatType ?? '',
             image: null,
-            emoji: '🐟',
           })));
         }
       })
@@ -419,7 +405,6 @@ export default function FishScreen() {
                           onPickPhoto={() => photoInputRef.current?.click()}
                         />
                       </div>
-                      <div className={styles.statusBadge}>{current.status}</div>
                       <button
                         className={styles.infoBtn}
                         onTouchStart={e => e.stopPropagation()}
@@ -476,24 +461,14 @@ export default function FishScreen() {
               <h2 className={styles.sheetName}>{current.name}</h2>
               <p className={styles.sheetScientific}>{current.scientific}</p>
               {current.description ? <p className={styles.sheetDesc}>{current.description}</p> : null}
-              <div className={styles.sheetGrid}>
-                <div className={styles.sheetItem}>
-                  <span className={styles.sheetLabel}>{strings.sizeLabel}</span>
-                  <span className={styles.sheetValue}>{formatSize(current.size)}</span>
+              {current.habitat ? (
+                <div className={styles.sheetGrid}>
+                  <div className={`${styles.sheetItem} ${styles.sheetItemFull}`}>
+                    <span className={styles.sheetLabel}>Habitat</span>
+                    <span className={styles.sheetValue}>{current.habitat}</span>
+                  </div>
                 </div>
-                <div className={styles.sheetItem}>
-                  <span className={styles.sheetLabel}>Habitat</span>
-                  <span className={styles.sheetValue}>{current.habitat}</span>
-                </div>
-                <div className={styles.sheetItem}>
-                  <span className={styles.sheetLabel}>{strings.iucnLabel}</span>
-                  <span className={styles.sheetValue}>{current.conservation}</span>
-                </div>
-                <div className={styles.sheetItem}>
-                  <span className={styles.sheetLabel}>{strings.sightingsLabel}</span>
-                  <span className={styles.sheetValue}>{current.sightings}</span>
-                </div>
-              </div>
+              ) : null}
             </div>
           </>
         )}
