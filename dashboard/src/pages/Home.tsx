@@ -14,9 +14,18 @@ const getGreeting = () => {
   return "Good Evening,";
 };
 
+const getUserName = () => { try { return JSON.parse(localStorage.getItem("user") || "{}").name || ""; } catch { return ""; } };
+
 const Home = () => {
   const navigate = useNavigate();
   const { dark } = useTheme();
+  const [userName, setUserName] = useState(getUserName);
+
+  useEffect(() => {
+    const handler = () => setUserName(getUserName());
+    window.addEventListener("userUpdated", handler);
+    return () => window.removeEventListener("userUpdated", handler);
+  }, []);
 
   const [treeHealth, setTreeHealth] = useState([
     { name: "Healthy",   value: 7, color: "#22c55e" },
@@ -139,7 +148,7 @@ const Home = () => {
             color: dark ? "#fff" : "#000",
             textShadow: dark ? "none" : "0 1px 2px rgba(255,255,255,0.4)",
           }}>
-            {getGreeting()} {(() => { try { const u = JSON.parse(localStorage.getItem("user") || "{}"); return u.name ? u.name + "!" : ""; } catch { return ""; } })()}
+            {getGreeting()} {userName ? userName + "!" : ""}
           </h1>
         </div>
         <p style={{ color: dark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.6)", fontSize: 15, margin: 0, maxWidth: 460, lineHeight: 1.6, position: "relative" }}>
