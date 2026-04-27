@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
 import humberLogo from "../assets/humber-logo.png";
 import { useTheme } from "../context/ThemeContext";
@@ -69,8 +69,8 @@ const Navbar = () => {
           </button>
 
           {/* Logout */}
-          <Link
-            to="/login"
+          <button
+            onClick={() => { localStorage.removeItem("user"); navigate("/login"); }}
             className="nav-logout-btn"
             style={{
               color: dark ? "#f9fafb" : "#555",
@@ -84,7 +84,7 @@ const Navbar = () => {
               <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
             Logout
-          </Link>
+          </button>
         </div>
       </nav>
     </>
