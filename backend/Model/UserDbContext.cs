@@ -14,6 +14,12 @@ namespace Arboretum.Backend.Model
             : base(options)
         {
         }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<UserData>()
+                .HasIndex(u => u.Email)
+                .IsUnique();
+        }
 
         public DbSet<UserData> Users { get; set; } = null!;
     }

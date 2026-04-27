@@ -1,5 +1,7 @@
 //Contact data model
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace Arboretum.Backend.Model;
 
@@ -8,12 +10,15 @@ namespace Arboretum.Backend.Model;
 public class UserData
 {
     [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    [JsonIgnore]
     public int Id { get; set; }
     
     [Required]
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
     [Required]
+    [EmailAddress]
     [MaxLength(150)]
     public string Email { get; set; } = string.Empty;
     [Required]
