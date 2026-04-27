@@ -9,9 +9,9 @@ import {
 
 const getGreeting = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return "GOOD MORNING!";
-  if (hour < 18) return "GOOD AFTERNOON!";
-  return "GOOD EVENING!";
+  if (hour < 12) return "Good Morning,";
+  if (hour < 18) return "Good Afternoon,";
+  return "Good Evening,";
 };
 
 const Home = () => {
@@ -139,7 +139,7 @@ const Home = () => {
             color: dark ? "#fff" : "#000",
             textShadow: dark ? "none" : "0 1px 2px rgba(255,255,255,0.4)",
           }}>
-            {getGreeting()}
+            {getGreeting()} {(() => { try { const u = JSON.parse(localStorage.getItem("user") || "{}"); return u.name ? u.name + "!" : ""; } catch { return ""; } })()}
           </h1>
         </div>
         <p style={{ color: dark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.6)", fontSize: 15, margin: 0, maxWidth: 460, lineHeight: 1.6, position: "relative" }}>
