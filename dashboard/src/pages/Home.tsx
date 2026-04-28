@@ -40,65 +40,54 @@ const Home = () => {
     return () => window.removeEventListener("userUpdated", handler);
   }, []);
 
-  const [treeHealth, setTreeHealth] = useState([
-    { name: "Healthy",   value: 7, color: "#22c55e" },
-    { name: "Attention", value: 3, color: "#f97316" },
-    { name: "Critical",  value: 2, color: "#ef4444" },
-  ]);
-
-  const [pondPH, setPondPH] = useState([
-    { pond: "Humber Pond", ph: 7.2 },
-    { pond: "Garden A",    ph: 8.7 },
-    { pond: "Garden B",    ph: 6.1 },
-    { pond: "Garden C",    ph: 7.0 },
-  ]);
-
-  const [pondOxygen, setPondOxygen] = useState([
-    { pond: "Humber Pond", o2: 6.8 },
-    { pond: "Garden A",    o2: 4.1 },
-    { pond: "Garden B",    o2: 3.2 },
-    { pond: "Garden C",    o2: 7.5 },
-  ]);
+  const [treeHealth, setTreeHealth] = useState<{ name: string; value: number; color: string }[]>([]);
+  const [pondPH, setPondPH] = useState<{ pond: string; ph: number }[]>([]);
+  const [pondOxygen, setPondOxygen] = useState<{ pond: string; o2: number }[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Tree species count for the donut chart
-    fetch('/api/arboretum/trees')
-      .then(res => res.ok ? res.json() : Promise.reject())
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          const forest   = data.filter((t: any) => t.habitatType === 'Forest').length;
-          const riparian = data.filter((t: any) => t.habitatType === 'Riparian').length;
-          const other    = data.length - forest - riparian;
-          setTreeHealth([
-            { name: "Forest",   value: forest,   color: "#22c55e" },
-            { name: "Riparian", value: riparian, color: "#0ea5e9" },
-            { name: "Garden",   value: other,    color: "#f97316" },
-          ]);
-        }
-      })
-      .catch(() => {});
+    const treesReq = fetch('/api/arboretum/trees')
+      .then(r => r.ok ? r.json() : [])
+      .then((trees: any[]) => {
+        if (!Array.isArray(trees) || trees.length === 0) return;
+        const counts: Record<string, number> = {};
+        trees.forEach((t: any) => {
+          const h = t.habitatType || 'Unknown';
+          counts[h] = (counts[h] || 0) + 1;
+        });
+        const palette = ["#22c55e", "#0ea5e9", "#f97316", "#a855f7", "#ec4899"];
+        setTreeHealth(Object.entries(counts).map(([name, value], i) => ({
+          name, value, color: palette[i % palette.length],
+        })));
+      });
 
-    // Water quality charts from sensors + readings
-    fetch('/api/monitoring/sensors')
-      .then(res => res.ok ? res.json() : Promise.reject())
-      .then(async (sensors: any[]) => {
-        const phSensors = sensors.filter(s => s.sensorType === 'pH');
-        const o2Sensors = sensors.filter(s => s.sensorType === 'DissolvedOxygen');
+    const waterReq = fetch('/api/arboretum/elements')
+      .then(r => r.ok ? r.json() : [])
+      .then((elements: any[]) => {
+        const pondEls = elements
+          .filter((el: any) => el.elementName?.toLowerCase().includes('pond'))
+          .map((el: any) => ({ id: el.elementID, name: el.elementName }));
 
-        const phData = await Promise.all(phSensors.map(async (s: any) => {
-          const r = await fetch(`/api/monitoring/sensors/${s.sensorID}/readings`).then(res => res.ok ? res.json() : []);
-          return { pond: s.landscapeElement?.elementName ?? `Sensor ${s.sensorID}`, ph: r[0]?.value ?? 0 };
-        }));
+        return fetch('/api/monitoring/indicators')
+          .then(r => r.ok ? r.json() : [])
+          .then((indicators: any[]) => {
+            const phData: { pond: string; ph: number }[] = [];
+            const o2Data: { pond: string; o2: number }[] = [];
+            pondEls.forEach(el => {
+              const matched = indicators.find((ind: any) => {
+                const firstSensor = ind.iotSensors?.[0];
+                if (firstSensor?.elementID === el.id) return true;
+                return ind.kpiCategory?.toLowerCase() === el.name.toLowerCase();
+              });
+              if (matched?.phValue > 0) phData.push({ pond: el.name, ph: matched.phValue });
+              if (matched?.airQualityValue > 0) o2Data.push({ pond: el.name, o2: matched.airQualityValue });
+            });
+            setPondPH(phData);
+            setPondOxygen(o2Data);
+          });
+      });
 
-        const o2Data = await Promise.all(o2Sensors.map(async (s: any) => {
-          const r = await fetch(`/api/monitoring/sensors/${s.sensorID}/readings`).then(res => res.ok ? res.json() : []);
-          return { pond: s.landscapeElement?.elementName ?? `Sensor ${s.sensorID}`, o2: r[0]?.value ?? 0 };
-        }));
-
-        if (phData.length > 0) setPondPH(phData);
-        if (o2Data.length > 0) setPondOxygen(o2Data);
-      })
-      .catch(() => {});
+    Promise.all([treesReq, waterReq]).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const card = dark ? "#1f2937" : "#fff";
@@ -241,6 +230,9 @@ const Home = () => {
         <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 14 }}>
           Overview
         </div>
+        {loading ? (
+          <div style={{ color: textSecondary, fontSize: 13, padding: "20px 0" }}>Loading data…</div>
+        ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
 
           {/* Tree Health Donut */}
@@ -328,6 +320,7 @@ const Home = () => {
           </div>
 
         </div>
+        )}
       </div>
 
     </div>

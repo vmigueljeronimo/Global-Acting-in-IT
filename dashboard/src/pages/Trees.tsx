@@ -280,11 +280,15 @@ const Trees: React.FC = () => {
           })));
         }
         if (Array.isArray(elementsData)) {
-          setMapPins(elementsData.map((el: any) => ({
-            id: el.elementID,
-            name: el.elementName,
-            pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
-          })));
+          setMapPins(
+            elementsData
+              .filter((el: any) => !el.elementName?.toLowerCase().includes('pond'))
+              .map((el: any) => ({
+                id: el.elementID,
+                name: el.elementName,
+                pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
+              }))
+          );
         }
       })
       .catch(err => console.error('Failed to fetch tree data from backend:', err))
