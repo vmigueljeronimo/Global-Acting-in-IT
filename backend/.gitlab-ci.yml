@@ -1,13 +1,35 @@
 stages:
+  - lint
+  - test
   - build
   - deploy
 
 variables:
   DB_SERVER_IP: "172.16.20.30"
   API_SERVER_IP: "172.16.20.20"
+  DOTNET_SDK_IMAGE: mcr.microsoft.com/dotnet/sdk:9.0
+
+lint_code:
+  stage: lint
+  image: $DOTNET_SDK_IMAGE
+  script:
+    # Checks for any formatting issues in the solution.
+    # The --verify-no-changes flag causes the command to fail if it finds files that need formatting,
+    # which is exactly what we want in a CI pipeline to enforce coding standards.
+    - dotnet format --verify-no-changes
+
+run_unit_tests:
+  stage: test
+  image: $DOTNET_SDK_IMAGE
+  script:
+    # This command discovers and runs all tests in the solution.
+    # The test project is configured to find and execute tests using xUnit.
+    - dotnet test
 
 build_api:
   stage: build
+  tags:
+    - netlab
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
@@ -36,6 +58,8 @@ build_api:
 
 deploy_infrastructure:
   stage: deploy
+  tags:
+    - netlab
   image: alpine:latest
   # Only run this job on the main branch
   rules:
