@@ -23,6 +23,12 @@ public static class ArboretumEndpoints
             return Results.Created($"/api/arboretum/fish/{created.SpeciesID}", created);
         });
 
+        group.MapPut("/fish/{id:int}", async (int id, FishSpecies updatedFish, ArboretumService service) =>
+        {
+            var fish = await service.UpdateFishAsync(id, updatedFish);
+            return fish is not null ? Results.Ok(fish) : Results.NotFound();
+        });
+
         // --- Tree Endpoints ---
         group.MapGet("/trees", async (ArboretumService service) => 
             await service.GetAllTreesAsync());

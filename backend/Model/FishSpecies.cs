@@ -24,6 +24,9 @@ public class FishSpecies
     public string HabitatType { get; set; } = string.Empty;
     public int TypeID { get; set; } = 0;
 
+    [MaxLength(255)]
+    public string? ImageFileName { get; set; }
+
     // Navigation property for M:N relationship with LandscapeElements
     public ICollection<LandscapeElement> LandscapeElements { get; set; } = new List<LandscapeElement>();
 }
