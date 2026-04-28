@@ -1,93 +1,114 @@
-# Backend
+# Arboretum Backend
 
+The Arboretum Backend is a .NET 9-based web API designed to manage and monitor an arboretum ecosystem. It provides endpoints for tracking tree and fish species, landscape elements, IoT sensor data, user engagement, and system analytics.
 
+## 🚀 Features
 
-## Getting started
+- **Arboretum Management:** Track tree and fish species, and landscape elements.
+- **Monitoring & IoT:** Integration with IoT sensors for real-time monitoring and alert systems.
+- **User Management:** Secure user registration and data management.
+- **Engagement Analytics:** Track user interactions and analyze engagement indicators.
+- **Media Support:** Endpoints for managing and serving pictures.
+- **Automated Seeding:** Built-in data seeder for development and testing.
+- **API Documentation:** Integrated Swagger UI for easy API exploration.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 🛠 Tech Stack
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Framework:** .NET 9.0 (ASP.NET Core Minimal APIs)
+- **Database:** PostgreSQL with Entity Framework Core
+- **Authentication:** BCrypt.Net for password hashing
+- **Documentation:** Swagger/OpenAPI (Swashbuckle)
+- **Containerization:** Docker & Docker Compose
+- **CI/CD:** GitLab CI/CD
 
-## Add your files
+## 📁 Project Structure
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+```text
+├── DTOs/               # Data Transfer Objects
+├── Endpoints/          # Minimal API endpoint definitions
+├── Model/              # Database contexts and entity models
+├── Services/           # Business logic and database interactions
+├── tests/              # Unit and integration tests
+├── DataSeeder.cs       # Logic for seeding the database with mock data
+├── Program.cs          # Application entry point and configuration
+├── Dockerfile          # Docker build instructions
+└── .gitlab-ci.yml      # GitLab CI/CD pipeline configuration
 ```
-cd existing_repo
-git remote add origin https://git.technikum-wien.at/global-acting-in-it/unlymmited-potential/backend.git
-git branch -M main
-git push -uf origin main
+
+## ⚙️ Getting Started
+
+### 🐳 Recommended: Running with Docker
+
+It is highly recommended to run the entire stack (API and Database) using Docker. This ensures a consistent environment and handles all dependencies automatically.
+
+1. **Clone the repository:**
+   ```bash
+   git clone <repository-url>
+   cd unlymmited-potential-backend
+   ```
+
+2. **Run the stack:**
+   ```bash
+   docker compose up -d
+   ```
+   The application will be accessible at `http://localhost:80`.
+
+3. **Customization:**
+   You can modify the connection strings and other environment variables directly in the `docker-compose.yml` file under the `web` service's `environment` section:
+   ```yaml
+   environment:
+     - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=contactdb;Username=postgres;Password=postgres
+     - ConnectionStrings__ArboretumConnection=Host=db;Port=5432;Database=arboretumdb;Username=postgres;Password=postgres
+   ```
+
+### 🛠 Local Development (Manual)
+
+If you prefer to run the application manually:
+
+1. **Configure Connection Strings:**
+   Update `appsettings.json` or `appsettings.Development.json` with your PostgreSQL connection details.
+
+2. **Run the application:**
+   ```bash
+   dotnet run
+   ```
+   The application will automatically ensure the database is created and seeded with initial data.
+
+3. **Access Swagger UI:**
+   Navigate to `http://localhost:5000/swagger` to view the API documentation.
+
+## 🔄 GitLab CI/CD Workflow
+
+The project includes a robust CI/CD pipeline defined in `.gitlab-ci.yml`.
+
+### Stages
+
+1.  **Lint (`lint_code`):** Enforces coding standards using `dotnet format`. The pipeline fails if the code is not properly formatted.
+2.  **Test (`run_unit_tests`):** Executes all unit tests in the solution using `dotnet test`.
+3.  **Build (`build_api`):** 
+    - Builds a Docker image using the `Dockerfile`.
+    - Pushes the image to the GitLab Container Registry.
+    - Images are tagged with the branch name (`$CI_COMMIT_REF_SLUG`).
+    - The `main` branch also pushes a `latest` tag.
+4.  **Deploy (`deploy_infrastructure`):** 
+    - Triggered only on the `main` branch.
+    - Deploys the Database infrastructure to the DB server (`172.16.20.30`).
+    - Deploys the API to the API server (`172.16.20.20`).
+    - Uses `sshpass` and `scp` to transfer `docker-compose.api.yml` and `docker-compose.db.yml`.
+
+### Deployment Configuration
+
+- **API Server:** Uses `docker-compose.api.yml` to pull the latest image and restart the container.
+- **DB Server:** Uses `docker-compose.db.yml` to manage the PostgreSQL instance.
+
+## 🧪 Testing
+
+Tests are located in the `tests/` directory. To run them locally:
+
+```bash
+dotnet test
 ```
 
-## Integrate with your tools
+## 📜 License
 
-* [Set up project integrations](https://git.technikum-wien.at/global-acting-in-it/unlymmited-potential/backend/-/settings/integrations)
-
-## Collaborate with your team
-
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+[Insert License Information Here]
