@@ -330,6 +330,7 @@ const Trees: React.FC = () => {
         boxShadow: "0 4px 24px rgba(0,0,0,0.04)",
         padding: 18, marginBottom: 24,
         border: `1px solid ${cardBorder}`,
+        isolation: "isolate",
       }}>
         <style>{`.leaflet-tile-pane { filter: brightness(1.1) saturate(0.85) contrast(0.88); }`}</style>
         <MapContainer center={mapCenter} zoom={15}
