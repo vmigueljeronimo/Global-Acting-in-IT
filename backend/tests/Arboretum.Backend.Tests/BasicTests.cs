@@ -11,7 +11,7 @@ public class BasicTests
 
         // Arrange
         var expected = 4;
-        
+
         // Act
         var actual = 2 + 2;
 
