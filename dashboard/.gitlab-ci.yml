@@ -8,6 +8,8 @@ variables:
 
 build_dashboard:
   stage: build
+  tags:
+    - netlab
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
@@ -31,6 +33,8 @@ build_dashboard:
 
 deploy_dashboard:
   stage: deploy
+  tags:
+    - netlab
   image: alpine:latest
   rules:
     - if: $CI_COMMIT_BRANCH == "main"

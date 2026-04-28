@@ -8,18 +8,31 @@ const Login = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const clearForm = () => { setName(""); setEmail(""); setPassword(""); setError(""); };
+  const clearForm = () => { setName(""); setEmail(""); setPassword(""); setPhone(""); setError(""); setEmailError(""); setPasswordError(""); };
+
+  const validateEmail = (val: string) => {
+    if (val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) setEmailError("Please enter a valid email address.");
+    else setEmailError("");
+  };
+
+  const validatePassword = (val: string) => {
+    if (!val) { setPasswordError(""); return; }
+    if (val.length < 6) setPasswordError("At least 6 characters required.");
+    else setPasswordError("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (mode === "register") {
       if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
-      if (!/[0-9]/.test(password)) { setError("Password must contain at least one number."); return; }
     }
     setLoading(true);
     try {
@@ -37,7 +50,7 @@ const Login = () => {
         const res = await fetch("/api/users/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ Name: name, Email: email, Password: password }),
+          body: JSON.stringify({ Name: name, Email: email, Password: password, Phone: phone || undefined }),
         });
         if (!res.ok) { setError("Registration failed. Email may already be in use."); return; }
         // Auto-login after register
@@ -135,24 +148,43 @@ const Login = () => {
 
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {mode === "register" && (
-                <div>
-                  <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
-                    Name
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }}>
-                      <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                        <circle cx={12} cy={8} r={4}/><path d="M4 20v-1a8 8 0 0 1 16 0v1"/>
-                      </svg>
-                    </span>
-                    <input
-                      className="login-input"
-                      type="text" placeholder="Your full name"
-                      value={name} onChange={e => { setName(e.target.value); setError(""); }}
-                      required
-                    />
+                <>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
+                      Name
+                    </label>
+                    <div style={{ position: "relative" }}>
+                      <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }}>
+                        <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                          <circle cx={12} cy={8} r={4}/><path d="M4 20v-1a8 8 0 0 1 16 0v1"/>
+                        </svg>
+                      </span>
+                      <input
+                        className="login-input"
+                        type="text" placeholder="Your full name"
+                        value={name} onChange={e => { setName(e.target.value); setError(""); }}
+                        required
+                      />
+                    </div>
                   </div>
-                </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
+                      Phone <span style={{ fontWeight: 400, color: "#9ca3af" }}>(optional)</span>
+                    </label>
+                    <div style={{ position: "relative" }}>
+                      <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9ca3af" }}>
+                        <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.63 3.37 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.37a16 16 0 0 0 5.72 5.72l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                      </span>
+                      <input
+                        className="login-input"
+                        type="tel" placeholder="Your phone number"
+                        value={phone} onChange={e => { setPhone(e.target.value); setError(""); }}
+                      />
+                    </div>
+                  </div>
+                </>
               )}
 
               <div>
@@ -169,10 +201,13 @@ const Login = () => {
                   <input
                     className="login-input"
                     type="email" placeholder="Enter your email"
-                    value={email} onChange={e => { setEmail(e.target.value); setError(""); }}
+                    value={email}
+                    onChange={e => { setEmail(e.target.value); setError(""); validateEmail(e.target.value); }}
+                    style={{ borderColor: emailError ? "#ef4444" : undefined }}
                     required
                   />
                 </div>
+                {emailError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#ef4444" }}>{emailError}</p>}
               </div>
 
               <div>
@@ -188,9 +223,10 @@ const Login = () => {
                   <input
                     className="login-input"
                     type={showPassword ? "text" : "password"} placeholder="Enter your password"
-                    value={password} onChange={e => { setPassword(e.target.value); setError(""); }}
+                    value={password}
+                    onChange={e => { setPassword(e.target.value); setError(""); validatePassword(e.target.value); }}
                     required
-                    style={{ paddingRight: 40 }}
+                    style={{ paddingRight: 40, borderColor: passwordError ? "#ef4444" : undefined }}
                   />
                   <button
                     type="button"
@@ -216,6 +252,7 @@ const Login = () => {
                     )}
                   </button>
                 </div>
+                {passwordError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#ef4444" }}>{passwordError}</p>}
               </div>
 
               <button className="login-btn" type="submit" disabled={loading}>

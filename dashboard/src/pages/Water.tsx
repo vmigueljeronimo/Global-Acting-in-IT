@@ -285,68 +285,67 @@ interface Pond {
 
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
-// Trend chart data — kept as mock until a time-series endpoint is available
 const trendData = [
-  { day: "Mon", ph: 7.1, o2: 6.9, temp: 20 },
-  { day: "Tue", ph: 7.3, o2: 6.4, temp: 21 },
-  { day: "Wed", ph: 7.8, o2: 5.8, temp: 22 },
-  { day: "Thu", ph: 8.1, o2: 5.1, temp: 23 },
-  { day: "Fri", ph: 8.4, o2: 4.6, temp: 23 },
-  { day: "Sat", ph: 8.6, o2: 4.1, temp: 24 },
-  { day: "Sun", ph: 7.2, o2: 6.8, temp: 21 },
+  { day: "Mon", ph: 7.1, o2: 6.9, temp: 20, turbidity: 8  },
+  { day: "Tue", ph: 7.3, o2: 6.4, temp: 21, turbidity: 11 },
+  { day: "Wed", ph: 7.8, o2: 5.8, temp: 22, turbidity: 14 },
+  { day: "Thu", ph: 8.1, o2: 5.1, temp: 23, turbidity: 18 },
+  { day: "Fri", ph: 8.4, o2: 4.6, temp: 23, turbidity: 22 },
+  { day: "Sat", ph: 8.6, o2: 4.1, temp: 24, turbidity: 27 },
+  { day: "Sun", ph: 7.2, o2: 6.8, temp: 21, turbidity: 10 },
 ];
 
 function TrendChart({ dark }: { dark: boolean }) {
-  const [active, setActive] = useState({ ph: true, o2: true, temp: true });
+  const [selected, setSelected] = useState<"ph" | "o2" | "temp" | "turbidity">("ph");
   const gridColor = dark ? "#374151" : "#f0f0f0";
   const axisColor = dark ? "#6b7280" : "#9ca3af";
-  const cardBg = dark ? "#1f2937" : "#fff";
+  const cardBg    = dark ? "#1f2937" : "#fff";
   const textColor = dark ? "#f9fafb" : "#111";
 
   const metrics = [
-    { key: "ph",   label: "pH",            color: "#3b82f6", unit: "" },
-    { key: "o2",   label: "Dissolved O₂",  color: "#22c55e", unit: " mg/L" },
-    { key: "temp", label: "Temperature",   color: "#f97316", unit: "°C" },
+    { key: "ph",        label: "pH",           color: "#3b82f6", unit: "",      domain: [6, 9]  as [number,number] },
+    { key: "o2",        label: "Dissolved O₂", color: "#22c55e", unit: " mg/L", domain: [0, 10] as [number,number] },
+    { key: "temp",      label: "Temperature",  color: "#f97316", unit: "°C",    domain: [15, 30] as [number,number] },
+    { key: "turbidity", label: "Turbidity",    color: "#a855f7", unit: " NTU",  domain: [0, 35] as [number,number] },
   ] as const;
+
+  const m = metrics.find(x => x.key === selected)!;
 
   return (
     <div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-        {metrics.map(m => (
-          <button key={m.key} onClick={() => setActive(a => ({ ...a, [m.key]: !a[m.key] }))} style={{
-            display: "flex", alignItems: "center", gap: 6, padding: "5px 12px",
-            borderRadius: 8, border: `1px solid ${active[m.key] ? m.color + "88" : (dark ? "#374151" : "#e5e7eb")}`,
-            background: active[m.key] ? m.color + "18" : (dark ? "#374151" : "#f9fafb"),
-            color: active[m.key] ? m.color : axisColor,
+        {metrics.map(metric => (
+          <button key={metric.key} onClick={() => setSelected(metric.key)} style={{
+            display: "flex", alignItems: "center", gap: 6, padding: "6px 14px",
+            borderRadius: 8,
+            border: `1.5px solid ${selected === metric.key ? metric.color : (dark ? "#374151" : "#e5e7eb")}`,
+            background: selected === metric.key ? metric.color + "18" : (dark ? "#374151" : "#f9fafb"),
+            color: selected === metric.key ? metric.color : axisColor,
             fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.15s",
           }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: active[m.key] ? m.color : axisColor, display: "inline-block" }} />
-            {m.label}
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: selected === metric.key ? metric.color : axisColor, display: "inline-block" }} />
+            {metric.label}
           </button>
         ))}
       </div>
-
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={trendData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
           <CartesianGrid stroke={gridColor} vertical={false} />
           <XAxis dataKey="day" tick={{ fontSize: 12, fill: axisColor }} tickLine={false} axisLine={false} />
-          <YAxis tick={{ fontSize: 11, fill: axisColor }} tickLine={false} axisLine={false} />
+          <YAxis domain={m.domain} tick={{ fontSize: 11, fill: axisColor }} tickLine={false} axisLine={false} />
           <Tooltip
             contentStyle={{ background: cardBg, border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10, fontSize: 12 }}
             labelStyle={{ color: textColor, fontWeight: 600, marginBottom: 4 }}
-            formatter={(value, name) => {
-              const m = metrics.find(x => x.key === name);
-              return [`${value}${m?.unit ?? ""}`, m?.label ?? String(name)];
-            }}
+            formatter={(value: any) => [`${value}${m.unit}`, m.label]}
           />
-          {active.ph   && <Line type="monotone" dataKey="ph"   stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 4, fill: "#3b82f6", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
-          {active.o2   && <Line type="monotone" dataKey="o2"   stroke="#22c55e" strokeWidth={2.5} dot={{ r: 4, fill: "#22c55e", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
-          {active.temp && <Line type="monotone" dataKey="temp" stroke="#f97316" strokeWidth={2.5} dot={{ r: 4, fill: "#f97316", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />}
+          <Line type="monotone" dataKey={m.key} stroke={m.color} strokeWidth={2.5}
+            dot={{ r: 4, fill: m.color, stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
   );
 }
+
 
 interface MetricCardProps {
   icon: React.ReactNode;
@@ -422,7 +421,7 @@ const Water: React.FC = () => {
             ph:        ind.phValue          > 0 ? ind.phValue          : null,
             oxygen:    ind.airQualityValue  > 0 ? ind.airQualityValue  : null,
             temp:      ind.temperatureValue > 0 ? ind.temperatureValue : null,
-            turbidity: ind.humidityValue    > 0 ? ind.humidityValue    : null,
+            turbidity: ind.turbidityValue   > 0 ? ind.turbidityValue   : null,
           };
         });
 
@@ -443,32 +442,20 @@ const Water: React.FC = () => {
     [ponds]
   );
 
-  const sensorData = useMemo(() => {
-    const pond = ponds.find(p => p.oxygen !== null && p.oxygen < 5) ?? ponds[0];
-    if (!pond) return null;
-    return {
-      pond: pond.name,
-      ph: {
-        value: pond.ph ?? '—',
-        label: pond.ph !== null ? (pond.ph >= 6.5 && pond.ph <= 8.5 ? 'Normal range' : 'Out of range') : 'No data',
-        status: pond.ph !== null && pond.ph >= 6.5 && pond.ph <= 8.5 ? 'ok' : 'warn',
-      },
-      do2: {
-        value: pond.oxygen !== null ? `${pond.oxygen} mg/L` : '—',
-        label: pond.oxygen !== null ? (pond.oxygen >= 5 ? 'Acceptable' : 'Below threshold') : 'No data',
-        status: pond.oxygen !== null && pond.oxygen < 5 ? 'warn' : 'ok',
-      },
-      temp: {
-        value: pond.temp !== null ? `${pond.temp}°C` : '—',
-        label: pond.temp !== null ? (pond.temp <= 25 ? 'Optimal' : 'High') : 'No data',
-        status: pond.temp !== null && pond.temp > 25 ? 'warn' : 'ok',
-      },
-      turbidity: {
-        value: pond.turbidity !== null ? `${pond.turbidity} NTU` : '—',
-        label: pond.turbidity !== null ? (pond.turbidity <= 25 ? 'Acceptable' : 'High') : 'No data',
-        status: pond.turbidity !== null && pond.turbidity > 25 ? 'warn' : 'ok',
-      },
-    };
+  const stats = useMemo(() => {
+    if (ponds.length === 0) return null;
+    const withPh  = ponds.filter(p => p.ph      !== null);
+    const withO2  = ponds.filter(p => p.oxygen  !== null);
+    const withTemp = ponds.filter(p => p.temp   !== null);
+
+    const withTurbidity = ponds.filter(p => p.turbidity !== null);
+
+    const avgPh        = withPh.length        > 0 ? withPh.reduce((s, p)        => s + p.ph!,        0) / withPh.length        : null;
+    const avgO2        = withO2.length        > 0 ? withO2.reduce((s, p)        => s + p.oxygen!,    0) / withO2.length        : null;
+    const avgTemp      = withTemp.length      > 0 ? withTemp.reduce((s, p)      => s + p.temp!,      0) / withTemp.length      : null;
+    const avgTurbidity = withTurbidity.length > 0 ? withTurbidity.reduce((s, p) => s + p.turbidity!, 0) / withTurbidity.length : null;
+
+    return { avgPh, avgO2, avgTemp, avgTurbidity, total: ponds.length };
   }, [ponds]);
 
   // Maps sensorType → which indicator field to read + display label + unit
@@ -476,7 +463,7 @@ const Water: React.FC = () => {
     pH:             { getValue: ind => ind.phValue,          label: 'pH',            unit: '' },
     Temperature:    { getValue: ind => ind.temperatureValue, label: 'Temperature',   unit: '°C' },
     DissolvedOxygen:{ getValue: ind => ind.airQualityValue,  label: 'Dissolved O₂', unit: ' mg/L' },
-    Turbidity:      { getValue: ind => ind.humidityValue,    label: 'Turbidity',     unit: ' NTU' },
+    Turbidity:      { getValue: ind => ind.turbidityValue,   label: 'Turbidity',     unit: ' NTU' },
   };
 
   const generatedAlerts = useMemo(() => {
@@ -505,6 +492,26 @@ const Water: React.FC = () => {
       return [];
     });
   }, [alerts]);
+
+  const pondAlerts = useMemo(() => {
+    return ponds.flatMap(p => {
+      const out: { message: string; colorCode: string }[] = [];
+      if (p.ph !== null && (p.ph < 6.5 || p.ph > 8.5))
+        out.push({ message: `${p.name} — pH out of range (${p.ph}, normal: 6.5–8.5)`, colorCode: '#ef4444' });
+      if (p.oxygen !== null && p.oxygen < 5)
+        out.push({ message: `${p.name} — Dissolved O₂ too low (${p.oxygen} mg/L, min: 5 mg/L)`, colorCode: '#ef4444' });
+      if (p.temp !== null && p.temp > 25)
+        out.push({ message: `${p.name} — Temperature too high (${p.temp}°C, max: 25°C)`, colorCode: '#f97316' });
+      if (p.turbidity !== null && p.turbidity > 25)
+        out.push({ message: `${p.name} — Turbidity too high (${p.turbidity} NTU, max: 25 NTU)`, colorCode: '#f97316' });
+      return out;
+    });
+  }, [ponds]);
+
+  const allAlerts = useMemo(() => {
+    if (generatedAlerts.length > 0) return generatedAlerts;
+    return pondAlerts;
+  }, [generatedAlerts, pondAlerts]);
 
   const currentPreset = gradientPresets.find(p => p.id === selectedPresetId)!;
   const isEditable = selectedPresetId !== 'classic';
@@ -700,7 +707,7 @@ const Water: React.FC = () => {
       </div>
 
       {/* Alert Banners — one per triggered threshold */}
-      {generatedAlerts.map((alert, i) => {
+      {allAlerts.map((alert, i) => {
         const isRed = alert.colorCode === '#ef4444' || alert.colorCode === '#FF0000';
         const bg    = dark ? (isRed ? "#450a0a" : "#431407") : (isRed ? "#fef2f2" : "#fff7ed");
         const border= dark ? (isRed ? "#7f1d1d" : "#9a3412") : (isRed ? "#fecaca" : "#fed7aa");
@@ -716,7 +723,7 @@ const Water: React.FC = () => {
           </div>
         );
       })}
-      {generatedAlerts.length === 0 && ponds.length > 0 && (
+      {allAlerts.length === 0 && ponds.length > 0 && (
         <div style={{
           background: dark ? "#052e16" : "#f0fdf4", border: `1px solid ${dark ? "#14532d" : "#86efac"}`,
           borderRadius: 12, padding: "14px 18px", marginBottom: 20,
@@ -727,44 +734,55 @@ const Water: React.FC = () => {
         </div>
       )}
 
-      {/* Metric Cards */}
+      {/* Summary Cards */}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
         <MetricCard
           dark={dark}
-          label="pH Level"
-          value={sensorData?.ph.value ?? '—'}
-          sub={sensorData?.ph.label ?? 'Loading…'}
-          icon={<Droplets size={22} color="#60a5fa" />}
+          label="Avg pH"
+          value={stats?.avgPh != null ? stats.avgPh.toFixed(1) : '—'}
+          sub={stats?.avgPh != null
+            ? (stats.avgPh >= 6.5 && stats.avgPh <= 8.5 ? 'Normal (6.5 – 8.5)' : 'Out of normal range')
+            : 'No data'}
+          warn={stats?.avgPh != null && (stats.avgPh < 6.5 || stats.avgPh > 8.5)}
+          icon={<Activity size={22} color="#3b82f6" />}
         />
         <MetricCard
           dark={dark}
-          label="Dissolved O₂"
-          value={sensorData?.do2.value ?? '—'}
-          sub={sensorData?.do2.label ?? 'Loading…'}
-          warn={sensorData?.do2.status === 'warn'}
-          icon={<Activity size={22} color="#f97316" />}
+          label="Avg Dissolved Oxygen"
+          value={stats?.avgO2 != null ? `${stats.avgO2.toFixed(1)} mg/L` : '—'}
+          sub={stats?.avgO2 != null
+            ? (stats.avgO2 >= 5 ? 'Acceptable (≥ 5 mg/L)' : 'Too low — below 5 mg/L')
+            : 'No data'}
+          warn={stats?.avgO2 != null && stats.avgO2 < 5}
+          icon={<Droplets size={22} color="#22c55e" />}
         />
         <MetricCard
           dark={dark}
-          label="Temperature"
-          value={sensorData?.temp.value ?? '—'}
-          sub={sensorData?.temp.label ?? 'Loading…'}
-          icon={<Thermometer size={22} color="#22c55e" />}
+          label="Avg Temperature"
+          value={stats?.avgTemp != null ? `${stats.avgTemp.toFixed(1)}°C` : '—'}
+          sub={stats?.avgTemp != null
+            ? (stats.avgTemp <= 25 ? 'Optimal (≤ 25°C)' : 'Too warm — above 25°C')
+            : 'No data'}
+          warn={stats?.avgTemp != null && stats.avgTemp > 25}
+          icon={<Thermometer size={22} color="#f97316" />}
         />
         <MetricCard
           dark={dark}
-          label="Turbidity"
-          value={sensorData?.turbidity.value ?? '—'}
-          sub={sensorData?.turbidity.label ?? 'Loading…'}
+          label="Avg Turbidity"
+          value={stats?.avgTurbidity != null ? `${stats.avgTurbidity.toFixed(1)} NTU` : '—'}
+          sub={stats?.avgTurbidity != null
+            ? (stats.avgTurbidity <= 25 ? 'Acceptable (≤ 25 NTU)' : 'Too high — above 25 NTU')
+            : 'No data'}
+          warn={stats?.avgTurbidity != null && stats.avgTurbidity > 25}
           icon={<Eye size={22} color="#a855f7" />}
         />
       </div>
 
-      {/* Trend Chart */}
+      {/* 7-Day Trend Chart */}
       <div style={{
         background: card, borderRadius: 16,
         boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
-        padding: "20px 24px", border: `1px solid ${cardBorder}`,
+        padding: "20px 24px", marginBottom: 24, border: `1px solid ${cardBorder}`,
       }}>
         <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: textPrimary }}>
           Water Quality Trend — Last 7 Days
