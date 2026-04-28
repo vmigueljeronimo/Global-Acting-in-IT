@@ -16,7 +16,7 @@ lint_code:
     # Checks for any formatting issues in the solution.
     # The --verify-no-changes flag causes the command to fail if it finds files that need formatting,
     # which is exactly what we want in a CI pipeline to enforce coding standards.
-    - dotnet format --verify-no-changes
+    - dotnet format Arboretum.Backend.sln --verify-no-changes
 
 run_unit_tests:
   stage: test

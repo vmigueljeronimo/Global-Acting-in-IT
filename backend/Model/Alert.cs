@@ -9,9 +9,9 @@ namespace Arboretum.Backend.Model;
 public class Alert
 {
     // Primary var for the table.
-    [Key] 
+    [Key]
     public int AlertID { get; set; }
-    
+
     // Foreign Key connecting this alert to the specific data reading that triggered it.
     public int IndicatorID { get; set; }
 
@@ -21,8 +21,8 @@ public class Alert
     // Details about the alert thresholds and messages.
     public float MinValue { get; set; }
     public float MaxValue { get; set; }
-    [MaxLength(255)] 
+    [MaxLength(255)]
     public string WarningMessage { get; set; } = string.Empty;
-    [MaxLength(7)] 
+    [MaxLength(7)]
     public string ColorCode { get; set; } = string.Empty;
 }

@@ -10,7 +10,7 @@ public static class ArboretumEndpoints
         var group = app.MapGroup("/api/arboretum").WithTags("Arboretum");
 
         // --- Fish Endpoints ---
-        group.MapGet("/fish", async (ArboretumService service) => 
+        group.MapGet("/fish", async (ArboretumService service) =>
             await service.GetAllFishAsync());
 
         group.MapGet("/fish/{id:int}", async (int id, ArboretumService service) =>
@@ -30,7 +30,7 @@ public static class ArboretumEndpoints
         });
 
         // --- Tree Endpoints ---
-        group.MapGet("/trees", async (ArboretumService service) => 
+        group.MapGet("/trees", async (ArboretumService service) =>
             await service.GetAllTreesAsync());
 
         group.MapGet("/trees/{id:int}", async (int id, ArboretumService service) =>
@@ -44,7 +44,7 @@ public static class ArboretumEndpoints
         });
 
         // --- Landscape Element Endpoints ---
-        group.MapGet("/elements", async (ArboretumService service) => 
+        group.MapGet("/elements", async (ArboretumService service) =>
             await service.GetAllElementsAsync());
 
         group.MapGet("/elements/{id:int}", async (int id, ArboretumService service) =>

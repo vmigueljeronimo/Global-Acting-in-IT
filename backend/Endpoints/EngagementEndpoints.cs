@@ -17,7 +17,7 @@ public static class EngagementEndpoints
         });
 
         // Get interaction history (For the Staff Dashboard stats)
-        group.MapGet("/interactions", async (EngagementService service) => 
+        group.MapGet("/interactions", async (EngagementService service) =>
             await service.GetAllInteractionsAsync());
     }
 }

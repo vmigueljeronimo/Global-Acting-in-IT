@@ -39,10 +39,10 @@ public class ArboretumService
     }
 
     // --- Tree Species ---
-    public async Task<List<TreeSpecies>> GetAllTreesAsync() 
+    public async Task<List<TreeSpecies>> GetAllTreesAsync()
         => await _db.TreeSpecies.ToListAsync();
 
-    public async Task<TreeSpecies?> GetTreeByIdAsync(int id) 
+    public async Task<TreeSpecies?> GetTreeByIdAsync(int id)
         => await _db.TreeSpecies.FindAsync(id);
 
     public async Task<TreeSpecies> CreateTreeAsync(TreeSpecies newTree)
@@ -53,10 +53,10 @@ public class ArboretumService
     }
 
     // --- Landscape Elements ---
-    public async Task<List<LandscapeElement>> GetAllElementsAsync() 
+    public async Task<List<LandscapeElement>> GetAllElementsAsync()
         => await _db.LandscapeElements.ToListAsync();
 
-    public async Task<LandscapeElement?> GetElementByIdAsync(int id) 
+    public async Task<LandscapeElement?> GetElementByIdAsync(int id)
         => await _db.LandscapeElements.FindAsync(id);
 
     public async Task<LandscapeElement> CreateElementAsync(LandscapeElement newElement)

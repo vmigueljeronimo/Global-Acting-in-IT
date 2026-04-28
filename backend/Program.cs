@@ -22,14 +22,14 @@ builder.Services.AddScoped<EngagementService>();
 builder.Services.AddScoped<UserService>();
 
 // --- 3. OpenAPI/Swagger ---
-builder.Services.AddEndpointsApiExplorer(); 
-builder.Services.AddSwaggerGen(); 
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 // Fix circular reference when EF Core includes navigation properties
 builder.Services.ConfigureHttpJsonOptions(options => {
- 
+
     options.SerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
- 
+
 });
 
 var app = builder.Build();
@@ -39,7 +39,7 @@ using (var scope = app.Services.CreateScope())
 {
     var arboretumDb = scope.ServiceProvider.GetRequiredService<ArboretumDbContext>();
     arboretumDb.Database.EnsureCreated();
-    
+
     // Seed the database with mock data
     DataSeeder.Seed(arboretumDb);
 
@@ -48,8 +48,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 // --- 5. Middleware Pipeline ---
-app.UseSwagger();       
-app.UseSwaggerUI();     
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 

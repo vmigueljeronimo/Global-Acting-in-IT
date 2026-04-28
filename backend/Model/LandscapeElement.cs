@@ -11,7 +11,7 @@ public class LandscapeElement
     // Primary Key for the table.
     [Key]
     public int ElementID { get; set; }
-    
+
     // Column restricted to 50 characters, initialized to empty to avoid nulls.
     [MaxLength(100)]
     public string ElementName { get; set; } = string.Empty;
@@ -25,7 +25,7 @@ public class LandscapeElement
     // Navigation properties for 1:N relationships
     public ICollection<Interaction> Interactions { get; set; } = new List<Interaction>();
     public ICollection<IotSensor> IotSensors { get; set; } = new List<IotSensor>();
-    
+
     // Navigation properties for M:N relationships
     public ICollection<TreeSpecies> TreeSpecies { get; set; } = new List<TreeSpecies>();
     public ICollection<FishSpecies> FishSpecies { get; set; } = new List<FishSpecies>();

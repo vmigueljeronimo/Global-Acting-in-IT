@@ -14,10 +14,10 @@ namespace Arboretum.Backend.Endpoints
             // Uses UserRegistrationRequest DTO to hide ID from Swagger
             group.MapPost("/register", async (UserRegistrationRequest request, UserService service) =>
             {
-                try 
+                try
                 {
                     // Map the DTO data to the Database Entity
-                    var userEntity = new UserData 
+                    var userEntity = new UserData
                     {
                         Name = request.Name,
                         Email = request.Email,
@@ -26,12 +26,13 @@ namespace Arboretum.Backend.Endpoints
                     };
 
                     var created = await service.RegisterUserAsync(userEntity);
-                    
+
                     // Return 201 Created with the new user's basic info (No password!)
-                    return Results.Created($"/api/users/{created.Id}", new { 
-                        created.Id, 
-                        created.Name, 
-                        created.Email 
+                    return Results.Created($"/api/users/{created.Id}", new
+                    {
+                        created.Id,
+                        created.Name,
+                        created.Email
                     });
                 }
                 catch (InvalidOperationException ex)
@@ -45,9 +46,9 @@ namespace Arboretum.Backend.Endpoints
             group.MapPost("/login", async (UserLoginRequest login, UserService service) =>
             {
                 var user = await service.LoginAsync(login.Email, login.Password);
-                
-                return user is not null 
-                    ? Results.Ok(new { user.Id, user.Name, user.Email }) 
+
+                return user is not null
+                    ? Results.Ok(new { user.Id, user.Name, user.Email })
                     : Results.Unauthorized();
             });
         }
