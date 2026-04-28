@@ -100,7 +100,8 @@ const Home = () => {
   ];
 
   const phBarColor = (ph: number) => ph < 6.5 || ph > 8.5 ? "#ef4444" : ph < 7 || ph > 8 ? "#f97316" : "#3b82f6";
-  const o2BarColor = (o2: number) => o2 < 4 ? "#ef4444" : o2 < 6 ? "#f97316" : "#3b82f6";
+  const pondColors = ["#3b82f6", "#22c55e", "#a855f7", "#f97316", "#ec4899", "#14b8a6"];
+  const o2BarColor = (_: number, index: number) => pondColors[index % pondColors.length];
 
   return (
     <div style={{ padding: "40px 36px", maxWidth: 920, background: pageBg, minHeight: "100vh" }}>
@@ -245,7 +246,7 @@ const Home = () => {
                         <ReferenceLine y={8.5} stroke="#f97316" strokeDasharray="4 3" strokeWidth={1.5} />
                         <Tooltip cursor={{ fill: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }} contentStyle={{ background: card, border: `1px solid ${cardBorder}`, borderRadius: 10, fontSize: 12 }} formatter={(v) => [Number(v).toFixed(1), "pH"]} />
                         <Bar dataKey="ph" radius={[6, 6, 0, 0]}>
-                          {pondPH.map((entry, i) => <Cell key={i} fill={phBarColor(entry.ph)} />)}
+                          {pondPH.map((entry, i) => <Cell key={i} fill={pondColors[i % pondColors.length]} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -281,7 +282,7 @@ const Home = () => {
                         <ReferenceLine y={6} stroke="#f97316" strokeDasharray="4 3" strokeWidth={1.5} />
                         <Tooltip cursor={{ fill: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }} contentStyle={{ background: card, border: `1px solid ${cardBorder}`, borderRadius: 10, fontSize: 12 }} formatter={(v) => [Number(v).toFixed(1), "mg/L"]} />
                         <Bar dataKey="o2" radius={[6, 6, 0, 0]}>
-                          {pondOxygen.map((entry, i) => <Cell key={i} fill={o2BarColor(entry.o2)} />)}
+                          {pondOxygen.map((entry, i) => <Cell key={i} fill={o2BarColor(entry.o2, i)} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
