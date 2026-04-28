@@ -436,6 +436,7 @@ export default function FishScreen() {
               <div className={styles.centerWrap} ref={wrapperRef}>
                 <div className={styles.centerArea}>
                   <div className={styles.circleWrap} ref={circleWrapRef}>
+                    <p className={styles.fishName}>{current.name}</p>
                     <div className={styles.circle} ref={cardRef}>
                       <div className={styles.circleInner} ref={imageRef}>
                         <FishPhoto
