@@ -1,7 +1,7 @@
 // src/screens/FishScreen.jsx
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconChevronLeft, IconChevronRight, IconPlus, IconCamera } from '../components/Icons';
+import { IconChevronLeft, IconPlus, IconCamera } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
 import styles from './FishScreen.module.css';
 
@@ -422,17 +422,8 @@ export default function FishScreen() {
 
         {!loading && allSpecies.length > 0 && (
           <>
-            {/* Arrows live here — completely outside the 3D centerWrap */}
+            {/* 3D parallax container */}
             <div className={styles.navRow}>
-              <button
-                className={styles.circleNav}
-                onClick={prev}
-                aria-label={strings.previousSpecies}
-              >
-                <IconChevronLeft size={16} color="#1a6b45" />
-              </button>
-
-              {/* 3D parallax container */}
               <div className={styles.centerWrap} ref={wrapperRef}>
                 <div className={styles.centerArea}>
                   <div className={styles.circleWrap} ref={circleWrapRef}>
@@ -454,28 +445,22 @@ export default function FishScreen() {
                         type="button"
                       >i</button>
                     </div>
+                    {/* floating halo */}
+                    <div className={styles.halo} aria-hidden="true" />
                   </div>
                 </div>
               </div>
-
-              {/* Hidden file input for photo picking */}
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePickPhoto}
-                style={{ display: 'none' }}
-                aria-hidden="true"
-              />
-
-              <button
-                className={styles.circleNav}
-                onClick={next}
-                aria-label={strings.nextSpecies}
-              >
-                <IconChevronRight size={16} color="#1a6b45" />
-              </button>
             </div>
+
+            {/* Hidden file input for photo picking */}
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePickPhoto}
+              style={{ display: 'none' }}
+              aria-hidden="true"
+            />
 
             {/* Add species button */}
             <button className={styles.addBtn} onClick={() => navigate('/fish/add')}>

@@ -14,7 +14,7 @@ export default function HomeScreen() {
 
       {/* Top bar */}
       <div className={styles.topBar}>
-        <div className={styles.logoBadge}>🌳</div>
+        <img src="/humber-logo.png" alt="Humber Arboretum" className={styles.logoBadge} />
         <button
           className={styles.settingsBtn}
           onClick={() => navigate('/settings')}
