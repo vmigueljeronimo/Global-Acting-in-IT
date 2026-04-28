@@ -576,6 +576,7 @@ const Water: React.FC = () => {
         boxShadow: "0 4px 24px rgba(0,0,0,0.04)",
         padding: 18, marginBottom: 26,
         border: `1px solid ${cardBorder}`,
+        isolation: "isolate",
       }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
           <button
