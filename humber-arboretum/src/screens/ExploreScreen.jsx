@@ -1,15 +1,41 @@
 // src/screens/ExploreScreen.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconChevronLeft, IconExpand } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
 import ArboretumMap from '../components/ArboretumMap';
 import styles from './ExploreScreen.module.css';
 
+function emojiForType(type) {
+  const t = (type ?? '').toLowerCase();
+  if (t.includes('water') || t.includes('pond') || t.includes('wetland') || t.includes('river')) return '💧';
+  if (t.includes('tree') || t.includes('forest') || t.includes('garden')) return '🌳';
+  if (t.includes('trail') || t.includes('path')) return '🥾';
+  return '📍';
+}
+
 export default function ExploreScreen() {
   const navigate = useNavigate();
   const { strings } = useSettings();
   const [mapFullscreen, setMapFullscreen] = useState(false);
+  const [locations, setLocations] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/arboretum/locations')
+      .then(res => res.ok ? res.json() : Promise.reject(`HTTP ${res.status}`))
+      .then(data => {
+        if (Array.isArray(data)) {
+          setLocations(data.map(loc => ({
+            id:    loc.locationID ?? loc.id,
+            pos:   [loc.latitude ?? loc.lat, loc.longitude ?? loc.lng],
+            emoji: loc.emoji ?? emojiForType(loc.type ?? loc.locationType ?? ''),
+            name:  loc.name ?? loc.locationName ?? '',
+            desc:  loc.description ?? loc.desc ?? '',
+          })));
+        }
+      })
+      .catch(err => console.error('Failed to fetch locations:', err));
+  }, []);
 
   return (
     <div className={styles.screen}>
@@ -58,7 +84,7 @@ export default function ExploreScreen() {
             </button>
           </div>
           <div className={styles.mapWrap}>
-            {!mapFullscreen && <ArboretumMap />}
+            {!mapFullscreen && <ArboretumMap locations={locations} />}
           </div>
         </div>
 
@@ -119,7 +145,7 @@ export default function ExploreScreen() {
             <span>Back</span>
           </button>
           <div className={styles.fullscreenMap}>
-            <ArboretumMap />
+            <ArboretumMap locations={locations} />
           </div>
         </div>
       )}

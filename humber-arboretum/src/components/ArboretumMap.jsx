@@ -216,9 +216,10 @@ function makeIcon(emoji) {
   });
 }
 
-export default function ArboretumMap() {
+export default function ArboretumMap({ locations }) {
   const [mode, setMode] = useState('satellite');
   const tile = TILES[mode];
+  const pois = locations ?? POIS;
 
   return (
     <div className={styles.wrapper}>
@@ -260,7 +261,7 @@ export default function ArboretumMap() {
 
         <ZoomControl position="bottomleft" />
 
-        {POIS.map(poi => (
+        {pois.map(poi => (
           <Marker key={poi.id} position={poi.pos} icon={makeIcon(poi.emoji)}>
             <Popup className={styles.popup}>
               <div className={styles.popupInner}>

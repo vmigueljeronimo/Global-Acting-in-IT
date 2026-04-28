@@ -24,22 +24,12 @@ export default function SettingsScreen() {
     language,
     setLanguage,
     languageLabel,
-    unit,
-    setUnit,
-    unitLabel,
-    notificationsEnabled,
-    setNotificationsEnabled,
-    offlineMode,
-    setOfflineMode,
-    reduceMotion,
-    setReduceMotion,
     highContrast,
     setHighContrast,
     textSize,
     setTextSize,
     strings,
     languageOptions,
-    unitOptions,
   } = useSettings();
 
   const TEXT_SIZE_OPTIONS = ['sm', 'md', 'lg'];
@@ -47,7 +37,6 @@ export default function SettingsScreen() {
   const textSizeIndex = TEXT_SIZE_OPTIONS.indexOf(textSize);
 
   const languageIndex = languageOptions.findIndex(item => item.code === language);
-  const unitIndex = unitOptions.findIndex(item => item.code === unit);
 
   return (
     <div className={styles.screen}>
@@ -98,50 +87,6 @@ export default function SettingsScreen() {
           >
             {languageLabel}
           </button>
-        </div>
-
-        {/* Notifications */}
-        <div className={styles.item}>
-          <div className={styles.itemLeft}>
-            <span className={styles.itemTitle}>{strings.notificationsTitle}</span>
-            <span className={styles.itemSub}>{strings.notificationsSub}</span>
-          </div>
-          <Toggle value={notificationsEnabled} onChange={setNotificationsEnabled} />
-        </div>
-
-        {/* Offline mode */}
-        <div className={styles.item}>
-          <div className={styles.itemLeft}>
-            <span className={styles.itemTitle}>{strings.offlineTitle}</span>
-            <span className={styles.itemSub}>{strings.offlineSub}</span>
-          </div>
-          <Toggle value={offlineMode} onChange={setOfflineMode} />
-        </div>
-
-        {/* Units */}
-        <div className={styles.item}>
-          <div className={styles.itemLeft}>
-            <span className={styles.itemTitle}>{strings.unitsTitle}</span>
-            <span className={styles.itemSub}>{strings.unitsSub}</span>
-          </div>
-          <button
-            className={styles.selectPill}
-            onClick={() => {
-              const nextIndex = (unitIndex + 1) % unitOptions.length;
-              setUnit(unitOptions[nextIndex].code);
-            }}
-          >
-            {unitLabel}
-          </button>
-        </div>
-
-        {/* Reduce Motion */}
-        <div className={styles.item}>
-          <div className={styles.itemLeft}>
-            <span className={styles.itemTitle}>{strings.reduceMotionTitle}</span>
-            <span className={styles.itemSub}>{strings.reduceMotionSub}</span>
-          </div>
-          <Toggle value={reduceMotion} onChange={setReduceMotion} />
         </div>
 
         {/* High Contrast */}
