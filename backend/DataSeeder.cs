@@ -37,10 +37,10 @@ public static class DataSeeder
 
             var elements = new List<LandscapeElement>
             {
-                new LandscapeElement { ElementName = "Main Koi Pond", Latitude = 43.727880m, Longitude = -79.601773m, QRCodeToken = "POND-001", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[0], fishes[1] } },
+                new LandscapeElement { ElementName = "Humber Pond", Latitude = 43.727880m, Longitude = -79.601773m, QRCodeToken = "POND-001", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[0], fishes[1] } },
                 new LandscapeElement { ElementName = "Oak Grove", Latitude = 43.726534m, Longitude = -79.612134m, QRCodeToken = "GROVE-001", TreeSpecies = new List<TreeSpecies> { trees[0] }, FishSpecies = new List<FishSpecies>() },
                 new LandscapeElement { ElementName = "Pine Forest", Latitude = 43.723495m, Longitude = -79.611054m, QRCodeToken = "FOREST-001", TreeSpecies = new List<TreeSpecies> { trees[1] }, FishSpecies = new List<FishSpecies>() },
-                new LandscapeElement { ElementName = "Rexdale Pond", Latitude = 43.725717m, Longitude = -79.608475m, QRCodeToken = "POND-002", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[2], fishes[5] } },
+                new LandscapeElement { ElementName = "Teaching Gardens Pond", Latitude = 43.725717m, Longitude = -79.608475m, QRCodeToken = "POND-002", TreeSpecies = new List<TreeSpecies> { trees[4] }, FishSpecies = new List<FishSpecies> { fishes[2], fishes[5] } },
                 new LandscapeElement { ElementName = "Birch Walk", Latitude = 43.725603m, Longitude = -79.604858m, QRCodeToken = "WALK-001", TreeSpecies = new List<TreeSpecies> { trees[2] }, FishSpecies = new List<FishSpecies>() },
                 new LandscapeElement { ElementName = "Zen Garden", Latitude = 43.727561m, Longitude = -79.616871m, QRCodeToken = "GARDEN-001", TreeSpecies = new List<TreeSpecies> { trees[3], trees[5] }, FishSpecies = new List<FishSpecies>() }
             };
