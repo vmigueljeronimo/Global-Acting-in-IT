@@ -129,32 +129,30 @@ const Home = () => {
             <h1 style={{ margin: "0 0 8px", fontWeight: 800, fontSize: 32, color: dark ? "#f9fafb" : "#111", lineHeight: 1.2 }}>
               {getGreeting()}{userName ? `, ${userName}` : ""}!
             </h1>
-            <p style={{ color: textSecondary, fontSize: 15, margin: 0, maxWidth: 440, lineHeight: 1.6 }}>
+            <p style={{ color: textSecondary, fontSize: 15, margin: "0 0 20px", maxWidth: 440, lineHeight: 1.6 }}>
               Welcome to the Arboretum Monitoring Dashboard.
             </p>
+            <button
+              onClick={handleDownloadReport}
+              disabled={downloading}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 7,
+                padding: "7px 16px", borderRadius: 8,
+                cursor: downloading ? "not-allowed" : "pointer",
+                border: `1.5px solid ${dark ? "#6b7280" : "#111"}`,
+                background: "transparent",
+                color: dark ? "#f9fafb" : "#555",
+                fontSize: 14, fontWeight: 500,
+                opacity: downloading ? 0.6 : 1,
+                transition: "all 0.15s",
+              }}
+              onMouseEnter={e => { if (!downloading) (e.currentTarget as HTMLElement).style.background = dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)"; }}
+              onMouseLeave={e => { if (!downloading) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+            >
+              <FileDown size={16} />
+              {downloading ? "Generating…" : "Download Report"}
+            </button>
           </div>
-          <button
-            onClick={handleDownloadReport}
-            disabled={downloading}
-            style={{
-              display: "flex", alignItems: "center", gap: 8,
-              padding: "10px 18px", borderRadius: 10,
-              cursor: downloading ? "not-allowed" : "pointer",
-              border: `1px solid ${dark ? "#374151" : "#d1d5db"}`,
-              background: dark ? "#374151" : "#fff",
-              color: dark ? "#f9fafb" : "#111",
-              fontSize: 13, fontWeight: 500,
-              opacity: downloading ? 0.6 : 1,
-              transition: "all 0.15s",
-              flexShrink: 0,
-              boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-            }}
-            onMouseEnter={e => { if (!downloading) { (e.currentTarget as HTMLElement).style.background = dark ? "#4b5563" : "#f9fafb"; }}}
-            onMouseLeave={e => { if (!downloading) { (e.currentTarget as HTMLElement).style.background = dark ? "#374151" : "#fff"; }}}
-          >
-            <FileDown size={16} />
-            {downloading ? "Generating…" : "Download Report"}
-          </button>
         </div>
       </div>
 
