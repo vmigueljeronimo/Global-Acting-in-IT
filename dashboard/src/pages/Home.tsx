@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Droplets, TreePine, PlusCircle, FileDown, ChevronRight } from "lucide-react";
+import { Droplets, TreePine, PlusCircle, ChevronRight, FileDown } from "lucide-react";
 import { generateReport } from "../utils/generateReport";
 import { useTheme } from "../context/ThemeContext";
 import {
@@ -118,9 +118,9 @@ const Home = () => {
         boxShadow: dark ? "0 4px 24px rgba(0,0,0,0.3)" : "0 4px 24px rgba(0,0,0,0.06)",
       }}>
         {/* decorative blobs */}
-        <div style={{ position: "absolute", top: -60, right: -60, width: 260, height: 260, borderRadius: "50%", background: dark ? "rgba(34,197,94,0.06)" : "rgba(22,163,74,0.07)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", top: -100, right: -60, width: 260, height: 260, borderRadius: "50%", background: dark ? "rgba(34,197,94,0.06)" : "rgba(22,163,74,0.07)", pointerEvents: "none" }} />
         <div style={{ position: "absolute", bottom: -40, right: 80, width: 180, height: 180, borderRadius: "50%", background: dark ? "rgba(14,165,233,0.05)" : "rgba(14,165,233,0.06)", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", top: 30, right: 220, width: 90, height: 90, borderRadius: "50%", background: dark ? "rgba(34,197,94,0.03)" : "rgba(22,163,74,0.04)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", top: -10, right: 220, width: 90, height: 90, borderRadius: "50%", background: dark ? "rgba(34,197,94,0.03)" : "rgba(22,163,74,0.04)", pointerEvents: "none" }} />
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", position: "relative" }}>
           <div>
@@ -130,30 +130,31 @@ const Home = () => {
             <h1 style={{ margin: "0 0 8px", fontWeight: 800, fontSize: 32, color: dark ? "#f9fafb" : "#111", lineHeight: 1.2 }}>
               {getGreeting()}{userName ? `, ${userName}` : ""}!
             </h1>
-            <p style={{ color: textSecondary, fontSize: 15, margin: "0 0 20px", maxWidth: 440, lineHeight: 1.6 }}>
+            <p style={{ color: textSecondary, fontSize: 15, margin: 0, maxWidth: 440, lineHeight: 1.6 }}>
               Welcome to the Arboretum Monitoring Dashboard.
             </p>
-            <button
-              onClick={handleDownloadReport}
-              disabled={downloading}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 7,
-                padding: "7px 16px", borderRadius: 8,
-                cursor: downloading ? "not-allowed" : "pointer",
-                border: `1.5px solid ${dark ? "#6b7280" : "#111"}`,
-                background: "transparent",
-                color: dark ? "#f9fafb" : "#555",
-                fontSize: 14, fontWeight: 500,
-                opacity: downloading ? 0.6 : 1,
-                transition: "all 0.15s",
-              }}
-              onMouseEnter={e => { if (!downloading) (e.currentTarget as HTMLElement).style.background = dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)"; }}
-              onMouseLeave={e => { if (!downloading) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-            >
-              <FileDown size={16} />
-              {downloading ? "Generating…" : "Download Report"}
-            </button>
           </div>
+          <button
+            onClick={handleDownloadReport}
+            disabled={downloading}
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 7,
+              padding: "10px 22px", borderRadius: 8,
+              cursor: downloading ? "not-allowed" : "pointer",
+              border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`,
+              background: dark ? "#374151" : "#fff",
+              color: dark ? "#f9fafb" : "#555",
+              fontSize: 14, fontWeight: 500,
+              opacity: downloading ? 0.6 : 1,
+              transition: "all 0.15s",
+              flexShrink: 0,
+            }}
+            onMouseEnter={e => { if (!downloading) (e.currentTarget as HTMLElement).style.opacity = "0.8"; }}
+            onMouseLeave={e => { if (!downloading) (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+          >
+            <FileDown size={16} />
+            {downloading ? "Generating…" : "Download Report"}
+          </button>
         </div>
       </div>
 
