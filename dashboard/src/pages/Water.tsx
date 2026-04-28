@@ -9,7 +9,7 @@ import 'leaflet.heat';
 
 const waterIcon = L.divIcon({
   className: '',
-  html: `<div style="width:36px;height:36px;background:#dbeafe;border-radius:50%;border:1.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
+  html: `<div style="width:36px;height:36px;background:#eff6ff;border-radius:50%;border:1.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
       <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2z"/>
     </svg>
