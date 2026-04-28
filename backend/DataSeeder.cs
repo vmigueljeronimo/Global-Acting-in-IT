@@ -48,16 +48,16 @@ public static class DataSeeder
             var indicators = new List<AnalyticsIndicator>
             {
                 // 3 Main Indicator Groups with 6 distinct sensor values each
-                new AnalyticsIndicator { TemperatureValue = 22.5f, MoistureValue = 45.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
-                new AnalyticsIndicator { TemperatureValue = 18.0f, MoistureValue = 30.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
-                new AnalyticsIndicator { TemperatureValue = 20.0f, MoistureValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
+                new AnalyticsIndicator { TemperatureValue = 22.5f, TurbidityValue = 45.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
+                new AnalyticsIndicator { TemperatureValue = 18.0f, TurbidityValue = 30.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
+                new AnalyticsIndicator { TemperatureValue = 20.0f, TurbidityValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
             };
 
             var sensors = new List<IotSensor>
             {
                 // All 6 physical sensors linked to Indicator Group 1 (Main Koi Pond)
                 new IotSensor { SensorName = "Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
-                new IotSensor { SensorName = "Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
+                new IotSensor { SensorName = "Turbidity Sensor", SensorType = "Turbidity", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "Air Quality Sensor", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
                 new IotSensor { SensorName = "Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[0], AnalyticsIndicator = indicators[0] },
@@ -65,7 +65,7 @@ public static class DataSeeder
 
                 // All 6 physical sensors linked to Indicator Group 2 (Oak Grove)
                 new IotSensor { SensorName = "Grove Temp Sensor", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
-                new IotSensor { SensorName = "Grove Moisture Sensor", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
+                new IotSensor { SensorName = "Grove Turbidity Sensor", SensorType = "Turbidity", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
                 new IotSensor { SensorName = "Grove Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
                 new IotSensor { SensorName = "Grove pH Sensor", SensorType = "pH", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
                 new IotSensor { SensorName = "Grove Light Sensor", SensorType = "Light", Status = "Active", LandscapeElement = elements[1], AnalyticsIndicator = indicators[1] },
@@ -73,7 +73,7 @@ public static class DataSeeder
 
                 // All 6 physical sensors linked to Indicator Group 3 (Rexdale Pond)
                 new IotSensor { SensorName = "Rexdale Pond Temp", SensorType = "Temperature", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
-                new IotSensor { SensorName = "Rexdale Pond Moisture", SensorType = "Moisture", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
+                new IotSensor { SensorName = "Rexdale Pond Turbidity", SensorType = "Turbidity", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
                 new IotSensor { SensorName = "Rexdale Pond Air Quality", SensorType = "AirQuality", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
                 new IotSensor { SensorName = "Rexdale Pond pH", SensorType = "pH", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
                 new IotSensor { SensorName = "Rexdale Pond Light", SensorType = "Light", Status = "Active", LandscapeElement = elements[3], AnalyticsIndicator = indicators[2] },
