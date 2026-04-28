@@ -10,11 +10,11 @@ public static class MonitoringEndpoints
         var group = app.MapGroup("/api/monitoring").WithTags("Monitoring");
 
         // Get all sensors (Dashboard view)
-        group.MapGet("/sensors", async (MonitoringService service) => 
+        group.MapGet("/sensors", async (MonitoringService service) =>
             await service.GetAllSensorsAsync());
 
         // Get a specific sensor by ID
-        group.MapGet("/sensors/{id:int}", async (int id, MonitoringService service) => 
+        group.MapGet("/sensors/{id:int}", async (int id, MonitoringService service) =>
             await service.GetSensorByIdAsync(id) is { } sensor ? Results.Ok(sensor) : Results.NotFound());
 
         // Register a new hardware sensor
@@ -24,15 +24,15 @@ public static class MonitoringEndpoints
             return Results.Created($"/api/monitoring/sensors/{created.SensorID}", created);
         });
 
-        group.MapGet("/sensors/{sensorId:int}/readings", async (int sensorId, MonitoringService service) => 
+        group.MapGet("/sensors/{sensorId:int}/readings", async (int sensorId, MonitoringService service) =>
             await service.GetSensorReadingsAsync(sensorId));
 
         // Get all indicator groups
-        group.MapGet("/indicators", async (MonitoringService service) => 
+        group.MapGet("/indicators", async (MonitoringService service) =>
             await service.GetAllIndicatorsAsync());
 
         // Get a specific indicator group
-        group.MapGet("/indicators/{id:int}", async (int id, MonitoringService service) => 
+        group.MapGet("/indicators/{id:int}", async (int id, MonitoringService service) =>
             await service.GetIndicatorByIdAsync(id) is { } indicator ? Results.Ok(indicator) : Results.NotFound());
 
         // Post a new indicator group (replaces old /readings endpoint)
@@ -43,7 +43,7 @@ public static class MonitoringEndpoints
         });
 
         // Get all alerts
-        group.MapGet("/alerts", async (MonitoringService service) => 
+        group.MapGet("/alerts", async (MonitoringService service) =>
             await service.GetAllAlertsAsync());
 
         // Post a new alert (usually triggered by a background logic check)
