@@ -21,7 +21,7 @@ interface MapPin {
 
 const treeMarkerIcon = L.divIcon({
   className: '',
-  html: `<div style="width:32px;height:32px;background:#dcfce7;border-radius:50%;border:2px solid #16a34a;box-shadow:0 2px 8px rgba(22,163,74,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;">🌳</div>`,
+  html: `<div style="width:32px;height:32px;background:#f0fdf4;border-radius:50%;border:2px solid #16a34a;box-shadow:0 2px 8px rgba(22,163,74,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;">🌳</div>`,
   iconSize: [32, 32],
   iconAnchor: [16, 16],
   popupAnchor: [0, -20],
