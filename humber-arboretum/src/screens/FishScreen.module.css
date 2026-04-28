@@ -218,24 +218,24 @@
 /* ── Floating halo ───────────────────────────────────────────── */
 .halo {
   position: relative;
-  width: 220px;
-  height: 36px;
-  margin-top: 10px;
+  width: 240px;
+  height: 52px;
+  margin-top: 8px;
   pointer-events: none;
 }
 
-/* soft ground-shadow glow */
+/* thick ground-shadow glow */
 .halo::before {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 150px;
-  height: 18px;
-  background: radial-gradient(ellipse, rgba(26, 107, 69, 0.55) 0%, transparent 70%);
+  width: 190px;
+  height: 38px;
+  background: radial-gradient(ellipse, rgba(10, 60, 35, 0.72) 0%, rgba(26, 107, 69, 0.35) 45%, transparent 72%);
   border-radius: 50%;
-  filter: blur(8px);
+  filter: blur(12px);
   animation: haloBreath 3s ease-in-out infinite;
 }
 
@@ -246,16 +246,18 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 210px;
-  height: 28px;
+  width: 230px;
+  height: 36px;
   border-radius: 50%;
-  border: 1.5px solid rgba(26, 107, 69, 0.28);
-  box-shadow: 0 0 10px rgba(26, 107, 69, 0.15);
+  border: 3px solid rgba(26, 107, 69, 0.35);
+  box-shadow:
+    0 0 14px rgba(26, 107, 69, 0.25),
+    inset 0 0 10px rgba(26, 107, 69, 0.1);
 }
 
 @keyframes haloBreath {
-  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scaleX(1); }
-  50%       { opacity: 1;    transform: translate(-50%, -50%) scaleX(1.1); }
+  0%, 100% { opacity: 0.7;  transform: translate(-50%, -50%) scaleX(1); }
+  50%       { opacity: 1;   transform: translate(-50%, -50%) scaleX(1.08); }
 }
 
 @media (prefers-reduced-motion: reduce) {
