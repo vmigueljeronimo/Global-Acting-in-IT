@@ -247,7 +247,7 @@ const Home = () => {
                         <ReferenceLine y={8.5} stroke="#f97316" strokeDasharray="4 3" strokeWidth={1.5} />
                         <Tooltip cursor={{ fill: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }} contentStyle={{ background: card, border: `1px solid ${cardBorder}`, borderRadius: 10, fontSize: 12 }} formatter={(v) => [Number(v).toFixed(1), "pH"]} />
                         <Bar dataKey="ph" radius={[6, 6, 0, 0]}>
-                          {pondPH.map((entry, i) => <Cell key={i} fill={pondColors[i % pondColors.length]} />)}
+                          {pondPH.map((entry, i) => <Cell key={i} fill={phBarColor(entry.ph)} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
