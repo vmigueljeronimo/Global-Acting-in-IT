@@ -379,7 +379,10 @@ export default function FishScreen() {
                       >i</button>
                     </div>
                     {/* floating halo */}
-                    <div className={styles.halo} aria-hidden="true" />
+                    <div className={styles.halo} aria-hidden="true">
+                      <div className={styles.swipeL} />
+                      <div className={styles.swipeR} />
+                    </div>
                   </div>
                 </div>
               </div>
