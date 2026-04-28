@@ -48,9 +48,9 @@ public static class DataSeeder
             var indicators = new List<AnalyticsIndicator>
             {
                 // 3 Main Indicator Groups with 6 distinct sensor values each
-                new AnalyticsIndicator { TemperatureValue = 22.5f, TurbidityValue = 45.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
-                new AnalyticsIndicator { TemperatureValue = 18.0f, TurbidityValue = 30.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
-                new AnalyticsIndicator { TemperatureValue = 20.0f, TurbidityValue = 50.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
+                new AnalyticsIndicator { TemperatureValue = 22.5f, TurbidityValue = 5.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
+                new AnalyticsIndicator { TemperatureValue = 18.0f, TurbidityValue = 10.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
+                new AnalyticsIndicator { TemperatureValue = 20.0f, TurbidityValue = 15.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
             };
 
             var sensors = new List<IotSensor>
