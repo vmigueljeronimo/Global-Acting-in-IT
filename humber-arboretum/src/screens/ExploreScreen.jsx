@@ -6,14 +6,6 @@ import { useSettings } from '../contexts/SettingsContext';
 import ArboretumMap from '../components/ArboretumMap';
 import styles from './ExploreScreen.module.css';
 
-function emojiForType(type) {
-  const t = (type ?? '').toLowerCase();
-  if (t.includes('water') || t.includes('pond') || t.includes('wetland') || t.includes('river')) return '💧';
-  if (t.includes('tree') || t.includes('forest') || t.includes('garden')) return '🌳';
-  if (t.includes('trail') || t.includes('path')) return '🥾';
-  return '📍';
-}
-
 export default function ExploreScreen() {
   const navigate = useNavigate();
   const { strings } = useSettings();
@@ -21,20 +13,20 @@ export default function ExploreScreen() {
   const [locations, setLocations] = useState(null);
 
   useEffect(() => {
-    fetch('/api/arboretum/locations')
+    fetch('/api/arboretum/elements')
       .then(res => res.ok ? res.json() : Promise.reject(`HTTP ${res.status}`))
       .then(data => {
         if (Array.isArray(data)) {
-          setLocations(data.map(loc => ({
-            id:    loc.locationID ?? loc.id,
-            pos:   [loc.latitude ?? loc.lat, loc.longitude ?? loc.lng],
-            emoji: loc.emoji ?? emojiForType(loc.type ?? loc.locationType ?? ''),
-            name:  loc.name ?? loc.locationName ?? '',
-            desc:  loc.description ?? loc.desc ?? '',
+          setLocations(data.map(el => ({
+            id:    el.elementID,
+            pos:   [Number(el.latitude), Number(el.longitude)],
+            emoji: '📍',
+            name:  el.elementName ?? '',
+            desc:  '',
           })));
         }
       })
-      .catch(err => console.error('Failed to fetch locations:', err));
+      .catch(err => console.error('Failed to fetch elements:', err));
   }, []);
 
   return (
