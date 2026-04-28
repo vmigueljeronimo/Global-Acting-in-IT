@@ -5,26 +5,20 @@ import { IconChevronLeft, IconPlus, IconCamera } from '../components/Icons';
 import { useSettings } from '../contexts/SettingsContext';
 import styles from './FishScreen.module.css';
 
-// ── Fish photo — shows image or a tap-to-add placeholder ────────
-function FishPhoto({ src, alt, onPickPhoto }) {
+// ── Fish photo — display only ────────────────────────────────────
+function FishPhoto({ src, alt }) {
   const [errored, setErrored] = useState(false);
   const hasPhoto = src && !errored;
 
   return (
-    <button
-      className={styles.fishPhotoBtn}
-      onClick={onPickPhoto}
-      aria-label={hasPhoto ? 'Change photo' : 'Add photo'}
-      type="button"
-    >
+    <div className={styles.fishPhotoBtn}>
       {hasPhoto
         ? <img src={src} alt={alt} className={styles.fishImg} onError={() => setErrored(true)} />
         : <div className={styles.fishPhotoPlaceholder}>
-            <span className={styles.fishPhotoIcon}>📷</span>
-            <span className={styles.fishPhotoHint}>Add photo</span>
+            <span className={styles.fishPhotoIcon}>🐟</span>
           </div>
       }
-    </button>
+    </div>
   );
 }
 
@@ -65,69 +59,9 @@ export default function FishScreen() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
-  // per-fish custom photos stored in localStorage { [id]: base64 }
-  const photoInputRef = useRef(null);
-  const [customPhotos, setCustomPhotos] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('fishPhotos') || '{}'); }
-    catch { return {}; }
-  });
-
   const allSpecies = [...species, ...customFish];
   const current = allSpecies[index] ?? allSpecies[0];
-
-  // photo for the current fish: localStorage override → backend URL → null
-  const currentPhoto = customPhotos[current?.id] || current?.image || null;
-
-  async function handlePickPhoto(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch('/api/pictures/', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const fileName = data.fileName || data.FileName;
-        const imageUrl = `/api/pictures/${fileName}`;
-
-        // If this is a backend fish, update it via the PUT endpoint
-        if (current._raw) {
-          const updatedFish = { ...current._raw, imageFileName: fileName };
-          try {
-            const putRes = await fetch(`/api/arboretum/fish/${current.id}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(updatedFish),
-            });
-            if (putRes.ok) {
-              // Update the species array in state so the image updates naturally
-              setSpecies(prev => prev.map(s => s.id === current.id ? { ...s, image: imageUrl, _raw: updatedFish } : s));
-            } else {
-              console.error('Server rejected the PUT request');
-            }
-          } catch (err) {
-            console.error('Failed to update fish on backend', err);
-          }
-        }
-        
-        // Also update local storage cache for immediate feedback / custom fish
-        const updated = { ...customPhotos, [current.id]: imageUrl };
-        setCustomPhotos(updated);
-        try { localStorage.setItem('fishPhotos', JSON.stringify(updated)); } catch {}
-      } else {
-        console.error('Failed to upload picture');
-      }
-    } catch (err) {
-      console.error('Error uploading photo:', err);
-    }
-    
-    e.target.value = '';
-  }
+  const currentPhoto = current?.image ?? null;
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState(null);
@@ -433,7 +367,6 @@ export default function FishScreen() {
                         <FishPhoto
                           src={currentPhoto}
                           alt={current.name}
-                          onPickPhoto={() => photoInputRef.current?.click()}
                         />
                       </div>
                       <button
@@ -453,15 +386,6 @@ export default function FishScreen() {
             </div>
 
             {/* Hidden file input for photo picking */}
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePickPhoto}
-              style={{ display: 'none' }}
-              aria-hidden="true"
-            />
-
             {/* Add species button */}
             <button className={styles.addBtn} onClick={() => navigate('/fish/add')}>
               <IconPlus size={16} />
@@ -480,7 +404,6 @@ export default function FishScreen() {
                 <FishPhoto
                   src={currentPhoto}
                   alt={current.name}
-                  onPickPhoto={() => { setInfoOpen(false); photoInputRef.current?.click(); }}
                 />
               </div>
               <h2 className={styles.sheetName}>{current.name}</h2>
