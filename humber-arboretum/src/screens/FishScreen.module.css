@@ -647,7 +647,11 @@
   color: var(--green-900);
   text-align: center;
   margin: 0 0 8px;
-  text-shadow: 0 1px 4px rgba(255,255,255,0.6);
+  padding: 6px 18px;
+  background: rgba(255, 255, 255, 0.82);
+  border-radius: 20px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .fishSci {
