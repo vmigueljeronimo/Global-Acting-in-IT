@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Droplets, TreePine, PlusCircle } from "lucide-react";
+import { Droplets, TreePine, PlusCircle, FileDown } from "lucide-react";
+import { generateReport } from "../utils/generateReport";
 import { useTheme } from "../context/ThemeContext";
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
@@ -20,6 +21,18 @@ const Home = () => {
   const navigate = useNavigate();
   const { dark } = useTheme();
   const [userName, setUserName] = useState(getUserName);
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownloadReport = async () => {
+    setDownloading(true);
+    try {
+      await generateReport();
+    } catch (err) {
+      console.error('Report generation failed:', err);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     const handler = () => setUserName(getUserName());
@@ -142,18 +155,41 @@ const Home = () => {
         <div style={{ position: "absolute", top: -50, right: -50, width: 220, height: 220, borderRadius: "50%", background: dark ? "rgba(255,255,255,0.03)" : "rgba(22,163,74,0.06)", pointerEvents: "none" }} />
         <div style={{ position: "absolute", bottom: -30, right: 90, width: 140, height: 140, borderRadius: "50%", background: dark ? "rgba(255,255,255,0.02)" : "rgba(22,163,74,0.04)", pointerEvents: "none" }} />
         <div style={{ position: "absolute", top: 20, right: 180, width: 60, height: 60, borderRadius: "50%", background: dark ? "rgba(255,255,255,0.01)" : "rgba(22,163,74,0.03)", pointerEvents: "none" }} />
-        <div style={{ marginBottom: 12, position: "relative" }}>
-          <h1 style={{
-            margin: "0 0 6px", fontWeight: 700, fontSize: 24,
-            color: dark ? "#fff" : "#000",
-            textShadow: dark ? "none" : "0 1px 2px rgba(255,255,255,0.4)",
-          }}>
-            {getGreeting()} {userName ? userName + "!" : ""}
-          </h1>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", position: "relative" }}>
+          <div>
+            <h1 style={{
+              margin: "0 0 6px", fontWeight: 700, fontSize: 24,
+              color: dark ? "#fff" : "#000",
+              textShadow: dark ? "none" : "0 1px 2px rgba(255,255,255,0.4)",
+            }}>
+              {getGreeting()} {userName ? userName + "!" : ""}
+            </h1>
+            <p style={{ color: dark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.6)", fontSize: 15, margin: 0, maxWidth: 460, lineHeight: 1.6 }}>
+              Welcome to the Arboretum Monitoring Dashboard.
+            </p>
+          </div>
+          <button
+            onClick={handleDownloadReport}
+            disabled={downloading}
+            style={{
+              display: "flex", alignItems: "center", gap: 8,
+              padding: "10px 18px", borderRadius: 10, cursor: downloading ? "not-allowed" : "pointer",
+              border: `1.5px solid ${dark ? "#374151" : "#d1fae5"}`,
+              background: downloading ? (dark ? "#374151" : "#f0fdf4") : (dark ? "#1f2937" : "#fff"),
+              color: dark ? "#4ade80" : "#16a34a",
+              fontSize: 13, fontWeight: 600,
+              opacity: downloading ? 0.7 : 1,
+              transition: "all 0.15s",
+              boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+              flexShrink: 0,
+            }}
+            onMouseEnter={e => { if (!downloading) (e.currentTarget as HTMLElement).style.background = dark ? "#374151" : "#f0fdf4"; }}
+            onMouseLeave={e => { if (!downloading) (e.currentTarget as HTMLElement).style.background = dark ? "#1f2937" : "#fff"; }}
+          >
+            <FileDown size={16} />
+            {downloading ? 'Generating…' : 'Download Report'}
+          </button>
         </div>
-        <p style={{ color: dark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.6)", fontSize: 15, margin: 0, maxWidth: 460, lineHeight: 1.6, position: "relative" }}>
-          Welcome to the Arboretum Monitoring Dashboard.
-        </p>
       </div>
 
       {/* Quick Access Cards */}
