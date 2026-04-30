@@ -497,7 +497,7 @@ function loadInitialSettings() {
 
   if (typeof window === 'undefined') {
     return {
-      brightness: 70,
+      brightness: 100,
       language: 'en',
       unit: 'metric',
       notificationsEnabled: true,
@@ -524,7 +524,7 @@ function loadInitialSettings() {
   } catch (error) {
     console.error('Failed to load settings from localStorage', error);
     return {
-      brightness: 70,
+      brightness: 100,
       language: 'en',
       unit: 'metric',
       notificationsEnabled: true,
