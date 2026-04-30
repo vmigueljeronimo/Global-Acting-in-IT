@@ -21,7 +21,7 @@ interface MapPin {
 
 const treeMarkerIcon = L.divIcon({
   className: '',
-  html: `<div style="width:32px;height:32px;background:#dcfce7;border-radius:50%;border:2px solid #16a34a;box-shadow:0 2px 8px rgba(22,163,74,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;">🌳</div>`,
+  html: `<div style="width:32px;height:32px;background:#f0fdf4;border-radius:50%;border:2px solid #16a34a;box-shadow:0 2px 8px rgba(22,163,74,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;">🌳</div>`,
   iconSize: [32, 32],
   iconAnchor: [16, 16],
   popupAnchor: [0, -20],
@@ -280,11 +280,15 @@ const Trees: React.FC = () => {
           })));
         }
         if (Array.isArray(elementsData)) {
-          setMapPins(elementsData.map((el: any) => ({
-            id: el.elementID,
-            name: el.elementName,
-            pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
-          })));
+          setMapPins(
+            elementsData
+              .filter((el: any) => !el.elementName?.toLowerCase().includes('pond'))
+              .map((el: any) => ({
+                id: el.elementID,
+                name: el.elementName,
+                pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
+              }))
+          );
         }
       })
       .catch(err => console.error('Failed to fetch tree data from backend:', err))
@@ -326,6 +330,7 @@ const Trees: React.FC = () => {
         boxShadow: "0 4px 24px rgba(0,0,0,0.04)",
         padding: 18, marginBottom: 24,
         border: `1px solid ${cardBorder}`,
+        isolation: "isolate",
       }}>
         <style>{`.leaflet-tile-pane { filter: brightness(1.1) saturate(0.85) contrast(0.88); }`}</style>
         <MapContainer center={mapCenter} zoom={15}

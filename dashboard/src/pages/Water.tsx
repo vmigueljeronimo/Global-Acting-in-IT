@@ -9,13 +9,9 @@ import 'leaflet.heat';
 
 const waterIcon = L.divIcon({
   className: '',
-  html: `<div style="width:36px;height:36px;background:#dbeafe;border-radius:50%;border:1.5px solid #2563eb;box-shadow:0 2px 12px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2z"/>
-    </svg>
-  </div>`,
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
+  html: `<div style="width:32px;height:32px;background:#eff6ff;border-radius:50%;border:2px solid #2563eb;box-shadow:0 2px 8px rgba(37,99,235,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1"><span style="filter:brightness(0.7) saturate(2)">💧</span></div>`,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
   popupAnchor: [0, -22],
 });
 
@@ -393,41 +389,43 @@ const Water: React.FC = () => {
   });
 
   useEffect(() => {
-    Promise.all([
-      fetch('/api/monitoring/indicators').then(r => r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`)),
-      fetch('/api/arboretum/elements').then(r => r.ok ? r.json() : []),
-    ])
-      .then(([indicators, elements]: [any[], any[]]) => {
-        // Build a lookup of elementID → position/name
-        const elementLookup = new Map(
-          elements.map(el => [el.elementID, {
+    fetch('/api/arboretum/elements')
+      .then(r => r.ok ? r.json() : [])
+      .then((elements: any[]) => {
+        const pondEls = elements
+          .filter((el: any) => el.elementName?.toLowerCase().includes('pond'))
+          .map((el: any) => ({
+            id: el.elementID,
             name: el.elementName,
             pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
-          }])
-        );
+          }));
 
-        const newPonds: Pond[] = indicators.map(ind => {
-          // Resolve element position via the first linked sensor's elementID
-          const firstSensor = ind.iotSensors?.[0];
-          const elementID = firstSensor?.elementID ?? null;
-          const elementData = elementID !== null ? elementLookup.get(elementID) : null;
-
-          return {
-            name: ind.kpiCategory || `Indicator ${ind.indicatorID}`,
-            section: '',
-            type: 'Monitored',
-            desc: '',
-            pos: elementData?.pos ?? null,
-            ph:        ind.phValue          > 0 ? ind.phValue          : null,
-            oxygen:    ind.airQualityValue  > 0 ? ind.airQualityValue  : null,
-            temp:      ind.temperatureValue > 0 ? ind.temperatureValue : null,
-            turbidity: ind.turbidityValue   > 0 ? ind.turbidityValue   : null,
-          };
-        });
-
-        setPonds(newPonds);
+        fetch('/api/monitoring/indicators')
+          .then(r => r.ok ? r.json() : [])
+          .then((indicators: any[]) => {
+            const newPonds: Pond[] = pondEls.map(el => {
+              const matched = indicators.find((ind: any) => {
+                const firstSensor = ind.iotSensors?.[0];
+                if (firstSensor?.elementID === el.id) return true;
+                return ind.kpiCategory?.toLowerCase() === el.name.toLowerCase();
+              });
+              return {
+                name: el.name,
+                section: '',
+                type: 'Monitored',
+                desc: '',
+                pos: el.pos,
+                ph:        matched && matched.phValue > 0          ? matched.phValue          : null,
+                oxygen:    matched && matched.airQualityValue > 0  ? matched.airQualityValue  : null,
+                temp:      matched && matched.temperatureValue > 0 ? matched.temperatureValue : null,
+                turbidity: matched && matched.turbidityValue > 0   ? matched.turbidityValue   : null,
+              };
+            });
+            setPonds(newPonds);
+          })
+          .catch(err => console.error('Failed to fetch indicators:', err));
       })
-      .catch(err => console.error('Failed to fetch water data from backend:', err));
+      .catch(err => console.error('Failed to fetch elements:', err));
 
     fetch('/api/monitoring/alerts')
       .then(res => res.ok ? res.json() : [])
@@ -574,6 +572,7 @@ const Water: React.FC = () => {
         boxShadow: "0 4px 24px rgba(0,0,0,0.04)",
         padding: 18, marginBottom: 26,
         border: `1px solid ${cardBorder}`,
+        isolation: "isolate",
       }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
           <button
@@ -613,18 +612,16 @@ const Water: React.FC = () => {
           />
           {ponds.filter(p => p.pos !== null).map((pond, idx) => (
             <Marker key={idx} position={pond.pos!} icon={waterIcon}>
-              <Popup minWidth={200}>
-                <div style={{ fontSize: 13, lineHeight: 1.6 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{pond.name}{pond.section ? ` — Section ${pond.section}` : ""}</div>
-                  <div style={{ fontSize: 11, color: "#fff", background: "#3b82f6", borderRadius: 20, padding: "1px 8px", display: "inline-block", marginBottom: 6, fontWeight: 600 }}>{pond.type}</div>
-                  <div style={{ fontSize: 11, color: "#6b7280", marginBottom: 8, lineHeight: 1.5 }}>{pond.desc}</div>
+              <Popup minWidth={140} maxWidth={180}>
+                <div style={{ fontSize: 11, lineHeight: 1.5 }}>
+                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>{pond.name}</div>
                   {[
-                    { label: "pH Level",     value: pond.ph,        unit: "",      warn: pond.ph !== null && (pond.ph < 6.5 || pond.ph > 8.5) },
-                    { label: "Dissolved O₂", value: pond.oxygen,    unit: " mg/L", warn: pond.oxygen !== null && pond.oxygen < 5 },
-                    { label: "Temperature",  value: pond.temp,      unit: "°C",    warn: pond.temp !== null && pond.temp > 25 },
-                    { label: "Turbidity",    value: pond.turbidity, unit: " NTU",  warn: pond.turbidity !== null && pond.turbidity > 25 },
+                    { label: "pH",   value: pond.ph,        unit: "",      warn: pond.ph !== null && (pond.ph < 6.5 || pond.ph > 8.5) },
+                    { label: "O₂",   value: pond.oxygen,    unit: " mg/L", warn: pond.oxygen !== null && pond.oxygen < 5 },
+                    { label: "Temp", value: pond.temp,      unit: "°C",    warn: pond.temp !== null && pond.temp > 25 },
+                    { label: "Turb", value: pond.turbidity, unit: " NTU",  warn: pond.turbidity !== null && pond.turbidity > 25 },
                   ].map(({ label, value, unit, warn }) => (
-                    <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 16, marginBottom: 4 }}>
+                    <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 2 }}>
                       <span style={{ color: "#6b7280" }}>{label}</span>
                       <span style={{ fontWeight: 600, color: warn ? "#ea580c" : "#111" }}>
                         {value !== null ? `${value}${unit}` : '—'}
