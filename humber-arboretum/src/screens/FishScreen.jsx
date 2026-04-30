@@ -378,10 +378,22 @@ export default function FishScreen() {
                         type="button"
                       >i</button>
                     </div>
-                    {/* floating halo */}
-                    <div className={styles.halo} aria-hidden="true">
-                      <div className={styles.swipeL} />
-                      <div className={styles.swipeR} />
+                    {/* floating halo with arrow nav */}
+                    <div className={styles.halo}>
+                      <button
+                        className={styles.arrowL}
+                        onClick={e => { e.stopPropagation(); prev(); }}
+                        onTouchEnd={e => { e.stopPropagation(); e.preventDefault(); prev(); }}
+                        aria-label={strings.previousSpecies}
+                        type="button"
+                      />
+                      <button
+                        className={styles.arrowR}
+                        onClick={e => { e.stopPropagation(); next(); }}
+                        onTouchEnd={e => { e.stopPropagation(); e.preventDefault(); next(); }}
+                        aria-label={strings.nextSpecies}
+                        type="button"
+                      />
                     </div>
                   </div>
                 </div>
