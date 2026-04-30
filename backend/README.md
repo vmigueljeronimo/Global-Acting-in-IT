@@ -108,7 +108,3 @@ Tests are located in the `tests/` directory. To run them locally:
 ```bash
 dotnet test
 ```
-
-## 📜 License
-
-[Insert License Information Here]
