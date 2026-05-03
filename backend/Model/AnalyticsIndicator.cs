@@ -16,7 +16,7 @@ public class AnalyticsIndicator
 
     // The actual recorded values from various sensors and when they were taken.
     public float TemperatureValue { get; set; }
-    public float MoistureValue { get; set; }
+    public float TurbidityValue { get; set; }
     public float AirQualityValue { get; set; }
     public float PHValue { get; set; }
     public float LightValue { get; set; }
