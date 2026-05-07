@@ -111,7 +111,7 @@ export async function generateReport() {
   y += bh + 10;
 
   // ── 2. Tree Species ───────────────────────────────────────────────────────
-  y = sectionTitle(doc, '🌳  Tree Species Catalogue', y);
+  y = sectionTitle(doc, 'Tree Species Catalogue', y);
 
   if (trees.length === 0) {
     doc.setFontSize(9); doc.setTextColor(...MUTED);
@@ -156,7 +156,7 @@ export async function generateReport() {
   }
 
   // ── 3. Monitored Locations ────────────────────────────────────────────────
-  y = sectionTitle(doc, '📍  Arboretum Locations', y);
+  y = sectionTitle(doc, 'Arboretum Locations', y);
 
   if (elements.length === 0) {
     doc.setFontSize(9); doc.setTextColor(...MUTED);
@@ -187,7 +187,7 @@ export async function generateReport() {
 
   // ── 4. Water Quality ──────────────────────────────────────────────────────
   if (y > 240) { doc.addPage(); header(doc); y = 28; }
-  y = sectionTitle(doc, '💧  Water Quality Readings', y);
+  y = sectionTitle(doc, 'Water Quality Readings', y);
 
   if (indicators.length === 0) {
     doc.setFontSize(9); doc.setTextColor(...MUTED);
@@ -241,7 +241,7 @@ export async function generateReport() {
 
   // ── 5. Active Alerts ──────────────────────────────────────────────────────
   if (y > 240) { doc.addPage(); header(doc); y = 28; }
-  y = sectionTitle(doc, '⚠️  Active Alerts', y);
+  y = sectionTitle(doc, 'Active Alerts', y);
 
   if (triggeredAlerts.length === 0) {
     doc.setFillColor(240, 253, 244);
