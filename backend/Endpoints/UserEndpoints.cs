@@ -68,9 +68,9 @@ namespace Arboretum.Backend.Endpoints
             group.MapPatch("/{id:int}", async (int id, UserUpdateRequest request, UserService service) =>
             {
                 var updated = await service.UpdateUserAsync(id, request.Role, request.IsActivated);
-                
-                return updated is not null 
-                    ? Results.Ok(new { updated.Id, updated.Name, updated.Role, updated.IsActivated }) 
+
+                return updated is not null
+                    ? Results.Ok(new { updated.Id, updated.Name, updated.Role, updated.IsActivated })
                     : Results.NotFound();
             });
         }

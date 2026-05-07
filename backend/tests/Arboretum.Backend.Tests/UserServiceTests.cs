@@ -171,7 +171,7 @@ public class UserServiceTests : IDisposable
         Assert.NotNull(updated);
         Assert.Equal("Admin", updated.Role);
         Assert.True(updated.IsActivated);
-        
+
         // Verify DB state
         var dbUser = await _db.Users.FindAsync(registered.Id);
         Assert.Equal("Admin", dbUser!.Role);
