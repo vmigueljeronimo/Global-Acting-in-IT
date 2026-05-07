@@ -177,8 +177,10 @@ backend/
 ### User Database (`contactdb`)
 
 **UserData** — a registered user account
-- Fields: `Id` (auto), `Name`, `Email` (unique), `Password` (BCrypt hash), `Phone`
-- The `Id` field is excluded from API responses
+- Fields: `Id` (auto), `Name`, `Email` (unique), `Password` (BCrypt hash), `Phone`, `Role`, `IsActivated`
+- Default role is "User".
+- `IsActivated` defaults to `false` for new registrations, requiring admin approval.
+- The `Id` field is excluded from API responses.
 
 ---
 
@@ -228,8 +230,10 @@ Interactive documentation (Swagger UI) is available at `/swagger`.
 
 | Method | Route | Description |
 |---|---|---|
-| POST | `/register` | Register a new user account |
-| POST | `/login` | Authenticate with email and password |
+| POST | `/register` | Register a new user account (defaults to inactive) |
+| POST | `/login` | Authenticate with email and password (requires activation) |
+| GET | `/` | List all users (for Admin Dashboard) |
+| PATCH | `/{id}` | Update user role or activation status (for Admin Dashboard) |
 
 ### Pictures — `/api/pictures`
 
@@ -252,11 +256,12 @@ Manages IoT sensors, records analytics readings, and manages alert configuration
 Logs visitor interaction events (auto-assigning a timestamp) and retrieves the full interaction history. Simple by design — the main value is the time-series of when and where visitors engage.
 
 ### UserService
-Handles registration and login logic:
+Handles registration, login, and management logic:
 - Validates that the email contains `@` and `.`
 - Normalises email to lowercase before saving or comparing (prevents `User@example.com` vs `user@example.com` duplicates)
 - Hashes passwords with BCrypt before saving — the raw password is never stored
-- Returns `null` on a failed login (wrong password or unknown email) so the endpoint can return `401 Unauthorized`
+- **Activation Check:** Login returns `null` if the user account is not activated (`IsActivated = false`)
+- **Management:** Supports listing all users and updating `Role` and `IsActivated` status for administrative purposes
 
 ---
 
@@ -282,7 +287,7 @@ The project uses **email + password** authentication with BCrypt hashing. There 
 }
 ```
 
-On successful login the full user object is returned (without the hashed password being surfaced from the `Id` field). On failure, `401 Unauthorized` is returned.
+On successful login the user object is returned, including their `Role` and `IsActivated` status. On failure, `401 Unauthorized` is returned (also returned if the account is not yet activated).
 
 ---
 
@@ -295,7 +300,14 @@ Two separate PostgreSQL databases are used, connected via two different EF Core 
 | `arboretumdb` | `ArboretumDbContext` | Trees, fish, landscape elements, IoT sensors, sensor readings, alerts, visitor interactions |
 | `contactdb` | `UserDbContext` | User accounts only |
 
-Both databases are created automatically on first startup using EF Core's `EnsureCreated()`. If `arboretumdb` is empty, `DataSeeder.cs` populates it with sample data so there is something to work with immediately.
+Both databases are created automatically on first startup using EF Core's `EnsureCreated()`. 
+
+**Seeding:**
+- If `arboretumdb` is empty, `DataSeeder.cs` populates it with sample nature and IoT data.
+- If `contactdb` is empty, a default **Admin User** is created:
+    - **Email:** `admin@arboretum.com`
+    - **Password:** `Admin123!`
+    - **Role:** `Admin` (Activated)
 
 **Default connection strings (local dev):**
 ```
@@ -369,7 +381,7 @@ dotnet test --logger "console;verbosity=detailed"
 | File | Tests |
 |---|---|
 | `BasicTests.cs` | 1 sanity check — confirms the test runner works |
-| `UserServiceTests.cs` | 5 tests covering: password is hashed on registration, invalid email is rejected, duplicate email is rejected, valid login returns user, wrong password returns null |
+| `UserServiceTests.cs` | 9 tests covering: password is hashed on registration, default "User" role assigned, default inactive status, invalid email rejection, duplicate email rejection, successful login for activated users, login failure for inactive users, wrong password returns null, user update (role/activation) |
 
 ---
 

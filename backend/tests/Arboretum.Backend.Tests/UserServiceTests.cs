@@ -45,6 +45,8 @@ public class UserServiceTests : IDisposable
         Assert.Equal("john.doe@example.com", result.Email);
         Assert.NotEqual("MySecretPassword", result.Password); // Password should be hashed
         Assert.True(BCrypt.Net.BCrypt.Verify("MySecretPassword", result.Password)); // Hash should be valid
+        Assert.Equal("User", result.Role); // Default role should be "User"
+        Assert.False(result.IsActivated); // Default should be false
         Assert.Equal(1, await _db.Users.CountAsync());
     }
 
@@ -100,7 +102,11 @@ public class UserServiceTests : IDisposable
             Email = "bob@example.com",
             Password = "Password123"
         };
-        await _userService.RegisterUserAsync(user);
+        var registeredUser = await _userService.RegisterUserAsync(user);
+
+        // Manually activate for login to succeed
+        registeredUser.IsActivated = true;
+        await _db.SaveChangesAsync();
 
         // Act
         var result = await _userService.LoginAsync("Bob@Example.Com", "Password123");
@@ -109,6 +115,27 @@ public class UserServiceTests : IDisposable
         Assert.NotNull(result);
         Assert.Equal("bob@example.com", result.Email);
         Assert.Equal("Bob", result.Name);
+        Assert.True(result.IsActivated);
+    }
+
+    [Fact]
+    public async Task LoginAsync_NotActivated_ReturnsNull()
+    {
+        // Arrange
+        var user = new UserData
+        {
+            Name = "Inactive",
+            Email = "inactive@example.com",
+            Password = "Password123"
+        };
+        await _userService.RegisterUserAsync(user);
+        // IsActivated is false by default
+
+        // Act
+        var result = await _userService.LoginAsync("inactive@example.com", "Password123");
+
+        // Assert
+        Assert.Null(result);
     }
 
     [Fact]
@@ -128,6 +155,27 @@ public class UserServiceTests : IDisposable
 
         // Assert
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_UpdatesRoleAndActivation()
+    {
+        // Arrange
+        var user = new UserData { Name = "Test", Email = "test@up.com", Password = "Password123" };
+        var registered = await _userService.RegisterUserAsync(user);
+
+        // Act
+        var updated = await _userService.UpdateUserAsync(registered.Id, "Admin", true);
+
+        // Assert
+        Assert.NotNull(updated);
+        Assert.Equal("Admin", updated.Role);
+        Assert.True(updated.IsActivated);
+        
+        // Verify DB state
+        var dbUser = await _db.Users.FindAsync(registered.Id);
+        Assert.Equal("Admin", dbUser!.Role);
+        Assert.True(dbUser.IsActivated);
     }
 
     [Fact]

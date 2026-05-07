@@ -46,6 +46,7 @@ using (var scope = app.Services.CreateScope())
 
     var userDb = scope.ServiceProvider.GetRequiredService<UserDbContext>();
     userDb.Database.EnsureCreated();
+    DataSeeder.SeedUsers(userDb);
 }
 
 // --- 5. Middleware Pipeline ---

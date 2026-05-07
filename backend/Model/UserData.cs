@@ -25,5 +25,10 @@ public class UserData
     public string Password { get; set; } = string.Empty;
     [MaxLength(20)]
     public string? Phone { get; set; }
+    [Required]
+    [MaxLength(20)]
+    public string Role { get; set; } = "User";
+    [Required]
+    public bool IsActivated { get; set; } = false;
 
 }

@@ -37,6 +37,18 @@ public class UserService
         return user;
     }
 
+    public async Task<UserData?> UpdateUserAsync(int id, string? role, bool? isActivated)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user == null) return null;
+
+        if (role != null) user.Role = role;
+        if (isActivated.HasValue) user.IsActivated = isActivated.Value;
+
+        await _db.SaveChangesAsync();
+        return user;
+    }
+
     // compare plain text login attempt with hashed DB password
     public async Task<UserData?> LoginAsync(string email, string plainTextPassword)
     {
@@ -49,6 +61,11 @@ public class UserService
         // returns true if the password matches the hash from the db otherwise it is false
         bool isValid = BCrypt.Net.BCrypt.Verify(plainTextPassword, user.Password);
 
-        return isValid ? user : null;
+        if (!isValid) return null;
+
+        // Check if user is activated
+        if (!user.IsActivated) return null;
+
+        return user;
     }
 }
