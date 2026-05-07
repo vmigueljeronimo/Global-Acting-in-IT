@@ -65,7 +65,7 @@ namespace Arboretum.Backend.Endpoints
             });
 
             // 4. Update User Role/Activation (For Admin Dashboard)
-            group.MapPatch("/{id:int}", async (int id, UserUpdateRequest request, UserService service) =>       
+            group.MapPatch("/{id:int}", async (int id, UserUpdateRequest request, UserService service) =>
             {
                 var updated = await service.UpdateUserAsync(id, request.Role, request.IsActivated);
 
