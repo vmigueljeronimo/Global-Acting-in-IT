@@ -49,6 +49,16 @@ public class UserService
         return user;
     }
 
+    public async Task<bool> DeleteUserAsync(int id)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user == null) return false;
+
+        _db.Users.Remove(user);
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     // compare plain text login attempt with hashed DB password
     public async Task<UserData?> LoginAsync(string email, string plainTextPassword)
     {
