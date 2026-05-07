@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 import Water from "./pages/Water";
 import Trees from "./pages/Trees";
 import AddData from "./pages/AddData";
+import Admin from "./pages/Admin";
 import Login from "./pages/Login";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
@@ -12,6 +13,18 @@ import { ThemeProvider, useTheme } from "./context/ThemeContext";
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const user = localStorage.getItem("user");
   if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function RequireAdmin({ children }: { children: React.ReactNode }) {
+  const userStr = localStorage.getItem("user");
+  if (!userStr) return <Navigate to="/login" replace />;
+  try {
+    const user = JSON.parse(userStr);
+    if (user.role !== "Admin") return <Navigate to="/" replace />;
+  } catch {
+    return <Navigate to="/login" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -44,6 +57,7 @@ function Layout() {
             <Route path="/water" element={<RequireAuth><Water /></RequireAuth>} />
             <Route path="/trees" element={<RequireAuth><Trees /></RequireAuth>} />
             <Route path="/add-data" element={<RequireAuth><AddData /></RequireAuth>} />
+            <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
             <Route path="*" element={<RequireAuth><Home /></RequireAuth>} />
           </Routes>
         </main>

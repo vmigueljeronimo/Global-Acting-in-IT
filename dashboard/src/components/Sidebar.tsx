@@ -1,31 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Droplets, TreePine, PlusCircle } from "lucide-react";
+import { Droplets, TreePine, PlusCircle, Shield } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
-
-const nav = [
-  {
-    name: "Water",
-    to: "/water",
-    color: "#2563eb", bg: "#eff6ff", border: "#dbeafe",
-    darkColor: "#60a5fa", darkBg: "#1e3a5f", darkBorder: "#1e40af",
-    icon: (active: boolean, dark: boolean) => <Droplets size={20} color={active ? (dark ? "#60a5fa" : "#2563eb") : (dark ? "#9ca3af" : "#6b7280")} />,
-  },
-  {
-    name: "Trees",
-    to: "/trees",
-    color: "#16a34a", bg: "#f0fdf4", border: "#bbf7d0",
-    darkColor: "#4ade80", darkBg: "#14532d", darkBorder: "#166534",
-    icon: (active: boolean, dark: boolean) => <TreePine size={20} color={active ? (dark ? "#4ade80" : "#16a34a") : (dark ? "#9ca3af" : "#6b7280")} />,
-  },
-  {
-    name: "Add Data",
-    to: "/add-data",
-    color: "#374151", bg: "#f3f4f6", border: "#e5e7eb",
-    darkColor: "#d1d5db", darkBg: "#374151", darkBorder: "#4b5563",
-    icon: (active: boolean, dark: boolean) => <PlusCircle size={20} color={active ? (dark ? "#d1d5db" : "#374151") : (dark ? "#9ca3af" : "#6b7280")} />,
-  },
-];
 
 const Sidebar = () => {
   const location = useLocation();
@@ -35,6 +11,40 @@ const Sidebar = () => {
   const [saved, setSaved] = useState(false);
 
   const user = (() => { try { return JSON.parse(localStorage.getItem("user") || "{}"); } catch { return {}; } })();
+
+  const nav = [
+    {
+      name: "Water",
+      to: "/water",
+      color: "#2563eb", bg: "#eff6ff", border: "#dbeafe",
+      darkColor: "#60a5fa", darkBg: "#1e3a5f", darkBorder: "#1e40af",
+      icon: (active: boolean, dark: boolean) => <Droplets size={20} color={active ? (dark ? "#60a5fa" : "#2563eb") : (dark ? "#9ca3af" : "#6b7280")} />,
+    },
+    {
+      name: "Trees",
+      to: "/trees",
+      color: "#16a34a", bg: "#f0fdf4", border: "#bbf7d0",
+      darkColor: "#4ade80", darkBg: "#14532d", darkBorder: "#166534",
+      icon: (active: boolean, dark: boolean) => <TreePine size={20} color={active ? (dark ? "#4ade80" : "#16a34a") : (dark ? "#9ca3af" : "#6b7280")} />,
+    },
+    {
+      name: "Add Data",
+      to: "/add-data",
+      color: "#374151", bg: "#f3f4f6", border: "#e5e7eb",
+      darkColor: "#d1d5db", darkBg: "#374151", darkBorder: "#4b5563",
+      icon: (active: boolean, dark: boolean) => <PlusCircle size={20} color={active ? (dark ? "#d1d5db" : "#374151") : (dark ? "#9ca3af" : "#6b7280")} />,
+    },
+  ];
+
+  if (user.role === "Admin") {
+    nav.push({
+      name: "Admin",
+      to: "/admin",
+      color: "#8b5cf6", bg: "#f5f3ff", border: "#ddd6fe",
+      darkColor: "#a78bfa", darkBg: "#2e1065", darkBorder: "#4c1d95",
+      icon: (active: boolean, dark: boolean) => <Shield size={20} color={active ? (dark ? "#a78bfa" : "#8b5cf6") : (dark ? "#9ca3af" : "#6b7280")} />,
+    });
+  }
 
   const openModal = () => {
     setEditName(user.name || "");
