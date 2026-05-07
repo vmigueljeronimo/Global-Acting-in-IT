@@ -1,0 +1,8 @@
+# Ignore the compiled binaries
+bin/
+
+# Ignore the object files
+obj/
+
+# Ignore Visual Studio files
+.vs/

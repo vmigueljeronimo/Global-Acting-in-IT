@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arboretum.Backend.Model;
+using BCrypt.Net;
 
 namespace Arboretum.Backend.Seeder;
 
@@ -10,6 +11,25 @@ namespace Arboretum.Backend.Seeder;
 
 public static class DataSeeder
 {
+    public static void SeedUsers(UserDbContext db)
+    {
+        if (!db.Users.Any())
+        {
+            var adminUser = new UserData
+            {
+                Name = "Admin User",
+                Email = "admin@arboretum.com",
+                Password = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+                Role = "Admin",
+                IsActivated = true,
+                Phone = "1234567890"
+            };
+
+            db.Users.Add(adminUser);
+            db.SaveChanges();
+        }
+    }
+
     public static void Seed(ArboretumDbContext db)
     {
         // Seed mock data if the database is currently empty

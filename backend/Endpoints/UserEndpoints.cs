@@ -1,6 +1,7 @@
 using Arboretum.Backend.Model;
 using Arboretum.Backend.Services;
 using Arboretum.Backend.DTOs;
+using Microsoft.EntityFrameworkCore;
 
 namespace Arboretum.Backend.Endpoints
 {
@@ -32,7 +33,9 @@ namespace Arboretum.Backend.Endpoints
                     {
                         created.Id,
                         created.Name,
-                        created.Email
+                        created.Email,
+                        created.Role,
+                        created.IsActivated
                     });
                 }
                 catch (InvalidOperationException ex)
@@ -48,11 +51,38 @@ namespace Arboretum.Backend.Endpoints
                 var user = await service.LoginAsync(login.Email, login.Password);
 
                 return user is not null
-                    ? Results.Ok(new { user.Id, user.Name, user.Email })
+                    ? Results.Ok(new { user.Id, user.Name, user.Email, user.Role, user.IsActivated })
                     : Results.Unauthorized();
+            });
+
+            // 3. Get all users (For Admin Dashboard)
+            group.MapGet("/", async (UserDbContext db) =>
+            {
+                // Returns all users. In a real app, you'd want to exclude passwords and use a DTO.
+                return await db.Users
+                    .Select(u => new { u.Id, u.Name, u.Email, u.Role, u.IsActivated, u.Phone })
+                    .ToListAsync();
+            });
+
+            // 4. Update User Role/Activation (For Admin Dashboard)
+            group.MapPatch("/{id:int}", async (int id, UserUpdateRequest request, UserService service) =>
+            {
+                var updated = await service.UpdateUserAsync(id, request.Role, request.IsActivated);
+
+                return updated is not null
+                    ? Results.Ok(new { updated.Id, updated.Name, updated.Role, updated.IsActivated })
+                    : Results.NotFound();
+            });
+
+            // 5. Delete User (For Admin Dashboard)
+            group.MapDelete("/{id:int}", async (int id, UserService service) =>
+            {
+                var deleted = await service.DeleteUserAsync(id);
+                return deleted ? Results.NoContent() : Results.NotFound();
             });
         }
     }
 
     public record UserLoginRequest(string Email, string Password);
+    public record UserUpdateRequest(string? Role, bool? IsActivated);
 }
