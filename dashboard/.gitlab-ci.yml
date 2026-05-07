@@ -16,10 +16,10 @@ build_dashboard:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+  before_script:
+    # 0. Authenticate to Docker Hub to avoid anonymous pull rate limits
+    - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USER" --password-stdin
   script:
-    # 1. Login to pull base images from dhi.io
-    - echo "$DHI_PASSWORD" | docker login dhi.io -u "$DHI_USER" --password-stdin
-
     # 1. Login to project registry
     - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
     
