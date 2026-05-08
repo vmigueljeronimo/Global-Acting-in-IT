@@ -36,22 +36,22 @@ const Sidebar = () => {
     },
   ];
 
-  if (user.role === "Admin") {
-    nav.push({
+  const adminNav = user.role === "Admin" ? [
+    {
       name: "Admin",
       to: "/admin",
       color: "#8b5cf6", bg: "#f5f3ff", border: "#ddd6fe",
       darkColor: "#a78bfa", darkBg: "#2e1065", darkBorder: "#4c1d95",
       icon: (active: boolean, dark: boolean) => <Shield size={20} color={active ? (dark ? "#a78bfa" : "#8b5cf6") : (dark ? "#9ca3af" : "#6b7280")} />,
-    });
-    nav.push({
+    },
+    {
       name: "Data",
       to: "/admin/data",
       color: "#0891b2", bg: "#ecfeff", border: "#a5f3fc",
       darkColor: "#22d3ee", darkBg: "#164e63", darkBorder: "#0e7490",
       icon: (active: boolean, dark: boolean) => <Database size={20} color={active ? (dark ? "#22d3ee" : "#0891b2") : (dark ? "#9ca3af" : "#6b7280")} />,
-    });
-  }
+    },
+  ] : [];
 
   const openModal = () => {
     setEditName(user.name || "");
@@ -92,36 +92,25 @@ const Sidebar = () => {
         </div>
 
         <div style={{ flex: 1, overflowY: "auto" }}>
-        <nav>
-          {nav.map(item => {
-            const active = location.pathname === item.to;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                style={{
-                  display: "flex", alignItems: "center", gap: 12,
-                  padding: "11px 16px", borderRadius: 9, marginBottom: 2,
-                  color: active ? (dark ? item.darkColor : item.color) : (dark ? "#d1d5db" : "#374151"),
-                  background: active ? (dark ? item.darkBg : item.bg) : "transparent",
-                  textDecoration: "none",
-                  fontWeight: active ? 600 : 500, fontSize: 15,
-                  transition: "all 0.14s",
-                  border: active ? `1px solid ${dark ? item.darkBorder : item.border}` : "1px solid transparent",
-                }}
-                onMouseEnter={e => {
-                  if (!active) (e.currentTarget as HTMLElement).style.background = dark ? "#374151" : "#f9fafb";
-                }}
-                onMouseLeave={e => {
-                  if (!active) (e.currentTarget as HTMLElement).style.background = "transparent";
-                }}
-              >
-                {item.icon(active, dark)}
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
+          <nav>
+            {nav.map(item => <NavLink key={item.to} item={item} location={location} dark={dark} />)}
+          </nav>
+
+          {adminNav.length > 0 && (
+            <>
+              <div style={{
+                fontSize: 12, fontWeight: 600,
+                color: dark ? "#6b7280" : "#9ca3af",
+                letterSpacing: "0.08em", textTransform: "uppercase",
+                padding: "0 12px", margin: "16px 0 8px",
+              }}>
+                Settings
+              </div>
+              <nav>
+                {adminNav.map(item => <NavLink key={item.to} item={item} location={location} dark={dark} />)}
+              </nav>
+            </>
+          )}
         </div>
 
         {/* Logged in user — clickable */}
@@ -216,6 +205,30 @@ const Sidebar = () => {
         </div>
       )}
     </>
+  );
+};
+
+const NavLink = ({ item, location, dark }: { item: any; location: any; dark: boolean }) => {
+  const active = location.pathname === item.to;
+  return (
+    <Link
+      to={item.to}
+      style={{
+        display: "flex", alignItems: "center", gap: 12,
+        padding: "11px 16px", borderRadius: 9, marginBottom: 2,
+        color: active ? (dark ? item.darkColor : item.color) : (dark ? "#d1d5db" : "#374151"),
+        background: active ? (dark ? item.darkBg : item.bg) : "transparent",
+        textDecoration: "none",
+        fontWeight: active ? 600 : 500, fontSize: 15,
+        transition: "all 0.14s",
+        border: active ? `1px solid ${dark ? item.darkBorder : item.border}` : "1px solid transparent",
+      }}
+      onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.background = dark ? "#374151" : "#f9fafb"; }}
+      onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+    >
+      {item.icon(active, dark)}
+      {item.name}
+    </Link>
   );
 };
 
