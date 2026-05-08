@@ -163,7 +163,7 @@ backend/
 - Belongs to one `LandscapeElement`, linked to an `AnalyticsIndicator`
 
 **AnalyticsIndicator** — a single snapshot of sensor readings at a point in time
-- Fields: `IndicatorID`, `TemperatureValue`, `MoistureValue`, `AirQualityValue`, `PHValue`, `LightValue`, `HumidityValue`, `Timestamp`, `KPICategory`
+- Fields: `IndicatorID`, `TemperatureValue`, `MoistureValue`, `AirQualityValue`, `PHValue`, `LightValue`, `HumidityValue`, `WaterLevelValue`, `Timestamp`, `KPICategory`
 - A new record is created each time a sensor posts readings
 
 **Alert** — a threshold rule for triggering warnings on sensor data

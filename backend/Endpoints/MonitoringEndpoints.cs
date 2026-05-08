@@ -53,7 +53,8 @@ public static class MonitoringEndpoints
                 request.TurbidityValue,
                 request.AirQualityValue,
                 request.LightValue,
-                request.HumidityValue
+                request.HumidityValue,
+                request.WaterLevelValue
             );
 
             return updated is not null ? Results.Ok(updated) : Results.NotFound();

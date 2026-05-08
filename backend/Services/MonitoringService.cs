@@ -61,7 +61,7 @@ public class MonitoringService
         return reading;
     }
 
-    public async Task<AnalyticsIndicator?> UpdateIndicatorAsync(int id, float? temperature, float? ph, float? turbidity, float? airQuality, float? light, float? humidity)
+    public async Task<AnalyticsIndicator?> UpdateIndicatorAsync(int id, float? temperature, float? ph, float? turbidity, float? airQuality, float? light, float? humidity, float? waterLevel)
     {
         var indicator = await _db.AnalyticsIndicators.FindAsync(id);
         if (indicator == null) return null;
@@ -72,6 +72,7 @@ public class MonitoringService
         if (airQuality.HasValue) indicator.AirQualityValue = airQuality.Value;
         if (light.HasValue) indicator.LightValue = light.Value;
         if (humidity.HasValue) indicator.HumidityValue = humidity.Value;
+        if (waterLevel.HasValue) indicator.WaterLevelValue = waterLevel.Value;
 
         indicator.Timestamp = DateTime.UtcNow;
 

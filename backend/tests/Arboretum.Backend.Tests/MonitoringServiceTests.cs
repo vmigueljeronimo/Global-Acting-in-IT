@@ -50,13 +50,15 @@ public class MonitoringServiceTests : IDisposable
             turbidity: null,
             airQuality: null,
             light: null,
-            humidity: null
+            humidity: null,
+            waterLevel: 1.8f
         );
 
         // Assert
         Assert.NotNull(result);
         Assert.Equal(25.5f, result.TemperatureValue);
         Assert.Equal(6.5f, result.PHValue);
+        Assert.Equal(1.8f, result.WaterLevelValue);
         Assert.NotEqual(originalTimestamp, result.Timestamp);
 
         var dbIndicator = await _db.AnalyticsIndicators.FindAsync(indicator.IndicatorID);
@@ -75,7 +77,8 @@ public class MonitoringServiceTests : IDisposable
             turbidity: null,
             airQuality: null,
             light: null,
-            humidity: null
+            humidity: null,
+            waterLevel: null
         );
 
         // Assert
