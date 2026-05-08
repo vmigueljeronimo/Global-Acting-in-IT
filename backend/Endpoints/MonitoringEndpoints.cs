@@ -1,5 +1,6 @@
 using Arboretum.Backend.Model;
 using Arboretum.Backend.Services;
+using Arboretum.Backend.DTOs;
 
 namespace Arboretum.Backend.Endpoints;
 
@@ -40,6 +41,22 @@ public static class MonitoringEndpoints
         {
             var created = await service.RecordReadingAsync(indicator);
             return Results.Created($"/api/monitoring/indicators/{created.IndicatorID}", created);
+        });
+
+        // Patch an existing indicator group values
+        group.MapPatch("/indicators/{id:int}", async (int id, IndicatorUpdateRequest request, MonitoringService service) =>
+        {
+            var updated = await service.UpdateIndicatorAsync(
+                id,
+                request.TemperatureValue,
+                request.PHValue,
+                request.TurbidityValue,
+                request.AirQualityValue,
+                request.LightValue,
+                request.HumidityValue
+            );
+
+            return updated is not null ? Results.Ok(updated) : Results.NotFound();
         });
 
         // Get all alerts
