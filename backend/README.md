@@ -216,6 +216,7 @@ Interactive documentation (Swagger UI) is available at `/swagger`.
 | GET | `/indicators` | List all sensor reading snapshots (newest first) |
 | GET | `/indicators/{id}` | Get a specific indicator snapshot by ID |
 | POST | `/indicators` | Post a new sensor reading (timestamp auto-set) |
+| PATCH | `/indicators/{id}` | Update specific values (Temperature, pH, etc.) in a snapshot |
 | GET | `/alerts` | List all alerts |
 | POST | `/alerts` | Create a new alert threshold |
 
@@ -382,6 +383,7 @@ dotnet test --logger "console;verbosity=detailed"
 |---|---|
 | `BasicTests.cs` | 1 sanity check — confirms the test runner works |
 | `UserServiceTests.cs` | 9 tests covering: password is hashed on registration, default "User" role assigned, default inactive status, invalid email rejection, duplicate email rejection, successful login for activated users, login failure for inactive users, wrong password returns null, user update (role/activation) |
+| `MonitoringServiceTests.cs` | 2 tests covering: partial update of indicator values (Temperature, pH), handling of non-existent IDs |
 
 ---
 

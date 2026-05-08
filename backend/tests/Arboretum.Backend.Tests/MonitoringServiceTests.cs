@@ -1,0 +1,84 @@
+using Arboretum.Backend.Model;
+using Arboretum.Backend.Services;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace Arboretum.Backend.Tests;
+
+public class MonitoringServiceTests : IDisposable
+{
+    private readonly ArboretumDbContext _db;
+    private readonly MonitoringService _monitoringService;
+
+    public MonitoringServiceTests()
+    {
+        var options = new DbContextOptionsBuilder<ArboretumDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        _db = new ArboretumDbContext(options);
+        _monitoringService = new MonitoringService(_db);
+    }
+
+    public void Dispose()
+    {
+        _db.Database.EnsureDeleted();
+        _db.Dispose();
+    }
+
+    [Fact]
+    public async Task UpdateIndicatorAsync_UpdatesSpecifiedValues()
+    {
+        // Arrange
+        var indicator = new AnalyticsIndicator
+        {
+            TemperatureValue = 20.0f,
+            PHValue = 7.0f,
+            KPICategory = "Test Category",
+            Timestamp = DateTime.UtcNow.AddHours(-1)
+        };
+        _db.AnalyticsIndicators.Add(indicator);
+        await _db.SaveChangesAsync();
+
+        var originalTimestamp = indicator.Timestamp;
+
+        // Act
+        var result = await _monitoringService.UpdateIndicatorAsync(
+            indicator.IndicatorID,
+            temperature: 25.5f,
+            ph: 6.5f,
+            turbidity: null,
+            airQuality: null,
+            light: null,
+            humidity: null
+        );
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(25.5f, result.TemperatureValue);
+        Assert.Equal(6.5f, result.PHValue);
+        Assert.NotEqual(originalTimestamp, result.Timestamp);
+        
+        var dbIndicator = await _db.AnalyticsIndicators.FindAsync(indicator.IndicatorID);
+        Assert.Equal(25.5f, dbIndicator!.TemperatureValue);
+        Assert.Equal(6.5f, dbIndicator.PHValue);
+    }
+
+    [Fact]
+    public async Task UpdateIndicatorAsync_NonExistentId_ReturnsNull()
+    {
+        // Act
+        var result = await _monitoringService.UpdateIndicatorAsync(
+            999,
+            temperature: 25.5f,
+            ph: 6.5f,
+            turbidity: null,
+            airQuality: null,
+            light: null,
+            humidity: null
+        );
+
+        // Assert
+        Assert.Null(result);
+    }
+}

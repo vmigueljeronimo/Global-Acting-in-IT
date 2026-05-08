@@ -61,6 +61,24 @@ public class MonitoringService
         return reading;
     }
 
+    public async Task<AnalyticsIndicator?> UpdateIndicatorAsync(int id, float? temperature, float? ph, float? turbidity, float? airQuality, float? light, float? humidity)
+    {
+        var indicator = await _db.AnalyticsIndicators.FindAsync(id);
+        if (indicator == null) return null;
+
+        if (temperature.HasValue) indicator.TemperatureValue = temperature.Value;
+        if (ph.HasValue) indicator.PHValue = ph.Value;
+        if (turbidity.HasValue) indicator.TurbidityValue = turbidity.Value;
+        if (airQuality.HasValue) indicator.AirQualityValue = airQuality.Value;
+        if (light.HasValue) indicator.LightValue = light.Value;
+        if (humidity.HasValue) indicator.HumidityValue = humidity.Value;
+
+        indicator.Timestamp = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return indicator;
+    }
+
     // Get all alerts with the related indicator data included
     public async Task<List<Alert>> GetAllAlertsAsync()
     {
