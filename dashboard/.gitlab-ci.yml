@@ -16,10 +16,10 @@ build_dashboard:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-  before_script:
-    # 0. Authenticate to Docker Hub to avoid anonymous pull rate limits
-    - if [ -z "$DOCKERHUB_USER" ] || [ -z "$DOCKERHUB_PASSWORD" ]; then echo "ERROR: DOCKERHUB_USER and DOCKERHUB_PASSWORD must be set"; exit 1; fi
-    - echo "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USER" --password-stdin
+  #before_script:
+  #  # 0. Authenticate to Docker Hub to avoid anonymous pull rate limits
+  #  - if [ -z "$DOCKERHUB_USER" ] || [ -z "$DOCKERHUB_PASSWORD" ]; then echo "ERROR: DOCKERHUB_USER and DOCKERHUB_PASSWORD must be set"; exit 1; fi
+  #  - echo "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USER" --password-stdin
   script:
     # 1. Login to project registry
     - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
