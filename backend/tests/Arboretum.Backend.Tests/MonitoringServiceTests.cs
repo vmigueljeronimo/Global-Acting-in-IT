@@ -58,7 +58,7 @@ public class MonitoringServiceTests : IDisposable
         Assert.Equal(25.5f, result.TemperatureValue);
         Assert.Equal(6.5f, result.PHValue);
         Assert.NotEqual(originalTimestamp, result.Timestamp);
-        
+
         var dbIndicator = await _db.AnalyticsIndicators.FindAsync(indicator.IndicatorID);
         Assert.Equal(25.5f, dbIndicator!.TemperatureValue);
         Assert.Equal(6.5f, dbIndicator.PHValue);
