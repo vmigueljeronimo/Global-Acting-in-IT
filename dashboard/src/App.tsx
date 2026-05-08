@@ -5,6 +5,7 @@ import Water from "./pages/Water";
 import Trees from "./pages/Trees";
 import AddData from "./pages/AddData";
 import Admin from "./pages/Admin";
+import DataManagement from "./pages/DataManagement";
 import Login from "./pages/Login";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
@@ -58,6 +59,7 @@ function Layout() {
             <Route path="/trees" element={<RequireAuth><Trees /></RequireAuth>} />
             <Route path="/add-data" element={<RequireAuth><AddData /></RequireAuth>} />
             <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
+            <Route path="/admin/data" element={<RequireAdmin><DataManagement /></RequireAdmin>} />
             <Route path="*" element={<RequireAuth><Home /></RequireAuth>} />
           </Routes>
         </main>

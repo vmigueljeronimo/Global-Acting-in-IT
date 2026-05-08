@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Droplets, TreePine, PlusCircle, Shield } from "lucide-react";
+import { Droplets, TreePine, PlusCircle, Shield, Database } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
 const Sidebar = () => {
@@ -44,6 +44,13 @@ const Sidebar = () => {
       darkColor: "#a78bfa", darkBg: "#2e1065", darkBorder: "#4c1d95",
       icon: (active: boolean, dark: boolean) => <Shield size={20} color={active ? (dark ? "#a78bfa" : "#8b5cf6") : (dark ? "#9ca3af" : "#6b7280")} />,
     });
+    nav.push({
+      name: "Data",
+      to: "/admin/data",
+      color: "#0891b2", bg: "#ecfeff", border: "#a5f3fc",
+      darkColor: "#22d3ee", darkBg: "#164e63", darkBorder: "#0e7490",
+      icon: (active: boolean, dark: boolean) => <Database size={20} color={active ? (dark ? "#22d3ee" : "#0891b2") : (dark ? "#9ca3af" : "#6b7280")} />,
+    });
   }
 
   const openModal = () => {
@@ -65,6 +72,7 @@ const Sidebar = () => {
     <>
       <aside style={{
         width: 220,
+        flexShrink: 0,
         background: dark ? "#1f2937" : "#fff",
         borderRight: `1px solid ${dark ? "#374151" : "#eaecef"}`,
         padding: "24px 12px 12px",
