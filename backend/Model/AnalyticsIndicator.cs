@@ -21,6 +21,7 @@ public class AnalyticsIndicator
     public float PHValue { get; set; }
     public float LightValue { get; set; }
     public float HumidityValue { get; set; }
+    public float WaterLevelValue { get; set; }
     public DateTime Timestamp { get; set; }
 
     // The category of data (e.g., 'Temperature'). Limited to 50 characters.

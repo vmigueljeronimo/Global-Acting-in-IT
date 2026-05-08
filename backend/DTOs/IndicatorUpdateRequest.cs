@@ -6,6 +6,7 @@ namespace Arboretum.Backend.DTOs
         float? TurbidityValue = null,
         float? AirQualityValue = null,
         float? LightValue = null,
-        float? HumidityValue = null
+        float? HumidityValue = null,
+        float? WaterLevelValue = null
     );
 }
