@@ -611,12 +611,11 @@ const HabitatBadge = ({ habitat, dark }: { habitat: string; dark: boolean }) => 
 
 const PhBadge = ({ val, dark }: { val: number; dark: boolean }) => {
   if (!val || val <= 0) return <span style={{ color: dark ? "#9ca3af" : "#6b7280" }}>—</span>;
-  const ok = val >= 6.5 && val <= 8.5;
   return (
     <span style={{
       display: "inline-block", padding: "2px 8px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-      background: ok ? (dark ? "#14532d" : "#f0fdf4") : (dark ? "#450a0a" : "#fef2f2"),
-      color: ok ? (dark ? "#4ade80" : "#16a34a") : (dark ? "#f87171" : "#ef4444"),
+      background: dark ? "#1e3a5f" : "#eff6ff",
+      color: dark ? "#60a5fa" : "#2563eb",
     }}>{val.toFixed(1)}</span>
   );
 };

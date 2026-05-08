@@ -114,10 +114,10 @@ const Admin = () => {
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${borderColor}`, background: dark ? "#1a222f" : "#f9fafb" }}>
-                  {["User", "Role", "Status"].map(h => (
-                    <th key={h} style={{ padding: "13px 20px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em" }}>{h}</th>
-                  ))}
-                  <th style={{ padding: "13px 20px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em", textAlign: "right" }}>Actions</th>
+                  <th style={{ padding: "13px 20px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em" }}>User</th>
+                  <th style={{ padding: "13px 8px 13px 20px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>Role</th>
+                  <th style={{ padding: "13px 8px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>Status</th>
+                  <th style={{ padding: "13px 20px 13px 8px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap", textAlign: "right" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,7 +141,7 @@ const Admin = () => {
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: "13px 20px", verticalAlign: "middle" }}>
+                    <td style={{ padding: "13px 8px 13px 20px", verticalAlign: "middle", whiteSpace: "nowrap" }}>
                       <span style={{
                         display: "inline-flex", alignItems: "center", gap: 5,
                         padding: "3px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600,
@@ -153,7 +153,7 @@ const Admin = () => {
                         {user.role}
                       </span>
                     </td>
-                    <td style={{ padding: "13px 20px", verticalAlign: "middle" }}>
+                    <td style={{ padding: "13px 8px", verticalAlign: "middle", whiteSpace: "nowrap" }}>
                       <span style={{
                         display: "inline-flex", alignItems: "center", gap: 5,
                         padding: "3px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600,
@@ -164,7 +164,7 @@ const Admin = () => {
                         {user.isActivated ? "Activated" : "Pending"}
                       </span>
                     </td>
-                    <td style={{ padding: "13px 20px", verticalAlign: "middle", textAlign: "right" }}>
+                    <td style={{ padding: "13px 20px 13px 8px", verticalAlign: "middle", textAlign: "right", whiteSpace: "nowrap" }}>
                       <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
                         {!user.isActivated && (
                           <button onClick={() => handleUpdateUser(user.id, undefined, true)} title="Approve User"
