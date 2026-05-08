@@ -14,8 +14,9 @@ const Login = () => {
   const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [registered, setRegistered] = useState(false);
 
-  const clearForm = () => { setName(""); setEmail(""); setPassword(""); setPhone(""); setError(""); setEmailError(""); setPasswordError(""); };
+  const clearForm = () => { setName(""); setEmail(""); setPassword(""); setPhone(""); setError(""); setEmailError(""); setPasswordError(""); setRegistered(false); };
 
   const validateEmail = (val: string) => {
     if (val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) setEmailError("Please enter a valid email address.");
@@ -52,17 +53,10 @@ const Login = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ Name: name, Email: email, Password: password, Phone: phone || undefined }),
         });
-        if (!res.ok) { setError("Registration failed. Email may already be in use."); return; }
-        // Auto-login after register
-        const loginRes = await fetch("/api/users/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ Email: email, Password: password }),
-        });
-        if (!loginRes.ok) { setError("Registered! Please sign in."); setMode("login"); return; }
-        const user = await loginRes.json();
-        localStorage.setItem("user", JSON.stringify(user));
-        navigate("/");
+        if (!res.ok) { setError("Registration failed."); return; }
+        
+        setRegistered(true);
+        setMode("login");
       }
     } catch {
       setError("Could not reach the server. Make sure the backend is running.");
@@ -143,6 +137,16 @@ const Login = () => {
                 color: "#dc2626", fontSize: 13, fontWeight: 500
               }}>
                 {error}
+              </div>
+            )}
+
+            {registered && (
+              <div style={{
+                background: "#f0fdf4", border: "1px solid #bbf7d0",
+                borderRadius: 8, padding: "10px 14px", marginBottom: 16,
+                color: "#16a34a", fontSize: 13, fontWeight: 500
+              }}>
+                Registration successful! Your account is pending admin approval, which typically takes 1 working day.
               </div>
             )}
 

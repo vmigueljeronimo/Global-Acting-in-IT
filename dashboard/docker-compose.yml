@@ -5,7 +5,7 @@ services:
     container_name: arboretum-dashboard
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "8080:80"
     environment:
       # Set this to the URL where your backend API is hosted
-      - BACKEND_URL=http://172.16.20.20:80
+      - BACKEND_URL=http://host.docker.internal:80
