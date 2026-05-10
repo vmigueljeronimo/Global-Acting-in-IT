@@ -421,7 +421,7 @@ const Water: React.FC = () => {
                 oxygen:     matched && matched.airQualityValue > 0  ? matched.airQualityValue  : null,
                 temp:       matched && matched.temperatureValue > 0 ? matched.temperatureValue : null,
                 turbidity:  matched && matched.turbidityValue > 0   ? matched.turbidityValue   : null,
-                waterLevel: matched && matched.humidityValue > 0    ? matched.humidityValue    : null,
+                waterLevel: matched && matched.WaterLevelValue > 0    ? matched.WaterLevelValue    : null,
               };
             });
             setPonds(newPonds);
