@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Droplets, Activity, Thermometer, Eye, AlertTriangle, Waves } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
@@ -6,6 +6,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
+import { useWaterData } from '../hooks/useWaterData';
 
 const waterIcon = L.divIcon({
   className: '',
@@ -191,7 +192,7 @@ const arboretumBoundary: [number, number][] = [
 
 function FitBoundsToMarkers({ positions }: { positions: [number, number][] }) {
   const map = useMap();
-  useEffect(() => {
+  React.useEffect(() => {
     if (positions.length === 0) return;
     if (positions.length === 1) {
       map.setView(positions[0], 15);
@@ -227,59 +228,6 @@ function ResetViewButton({ positions }: { positions: [number, number][] }) {
   );
 }
 
-const gradientPresets = [
-  {
-    id: 'classic',
-    label: 'Classic',
-    gradient: { 0.0: "#16a34a", 0.5: "#fbbf24", 1.0: "#dc2626" },
-    css: "linear-gradient(to right, #16a34a, #fbbf24, #dc2626)",
-  },
-  {
-    id: 'colorblind',
-    label: 'Colorblind',
-    gradient: { 0.0: "#fde725", 0.5: "#31688e", 1.0: "#440154" },
-    css: "linear-gradient(to right, #fde725, #31688e, #440154)",
-  },
-  {
-    id: 'contrast',
-    label: 'High Contrast',
-    gradient: { 0.0: "#000000", 0.5: "#ff6600", 1.0: "#ffffff" },
-    css: "linear-gradient(to right, #000000, #ff6600, #ffffff)",
-  },
-];
-
-function HeatmapLayer({ gradient, dark, points }: {
-  gradient: Record<number, string>;
-  dark: boolean;
-  points: [number, number, number][];
-}) {
-  const map = useMap();
-  useEffect(() => {
-    const heat = (L as any).heatLayer(points, {
-      radius: 60,
-      blur: 40,
-      maxZoom: 18,
-      minOpacity: dark ? 0.75 : 0.5,
-      gradient,
-    }).addTo(map);
-    return () => { map.removeLayer(heat); };
-  }, [map, gradient, dark, points]);
-  return null;
-}
-
-interface Pond {
-  name: string;
-  section: string;
-  type: string;
-  desc: string;
-  pos: [number, number] | null;
-  ph: number | null;
-  oxygen: number | null;
-  temp: number | null;
-  turbidity: number | null;
-  waterLevel: number | null;
-}
-
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
 const trendData = [
@@ -293,7 +241,7 @@ const trendData = [
 ];
 
 function TrendChart({ dark }: { dark: boolean }) {
-  const [selected, setSelected] = useState<"ph" | "o2" | "temp" | "turbidity" | "waterLevel">("ph");
+  const [selected, setSelected] = React.useState<"ph" | "o2" | "temp" | "turbidity" | "waterLevel">("ph");
   const gridColor = dark ? "#374151" : "#f0f0f0";
   const axisColor = dark ? "#6b7280" : "#9ca3af";
   const cardBg    = dark ? "#1f2937" : "#fff";
@@ -371,16 +319,56 @@ function MetricCard({ icon, label, value, sub, warn, dark }: MetricCardProps) {
   );
 }
 
+const gradientPresets = [
+  {
+    id: 'classic',
+    label: 'Classic',
+    gradient: { 0.0: "#16a34a", 0.5: "#fbbf24", 1.0: "#dc2626" },
+    css: "linear-gradient(to right, #16a34a, #fbbf24, #dc2626)",
+  },
+  {
+    id: 'colorblind',
+    label: 'Colorblind',
+    gradient: { 0.0: "#fde725", 0.5: "#31688e", 1.0: "#440154" },
+    css: "linear-gradient(to right, #fde725, #31688e, #440154)",
+  },
+  {
+    id: 'contrast',
+    label: 'High Contrast',
+    gradient: { 0.0: "#000000", 0.5: "#ff6600", 1.0: "#ffffff" },
+    css: "linear-gradient(to right, #000000, #ff6600, #ffffff)",
+  },
+];
+
+function HeatmapLayer({ gradient, dark, points }: {
+  gradient: Record<number, string>;
+  dark: boolean;
+  points: [number, number, number][];
+}) {
+  const map = useMap();
+  React.useEffect(() => {
+    const heat = (L as any).heatLayer(points, {
+      radius: 60,
+      blur: 40,
+      maxZoom: 18,
+      minOpacity: dark ? 0.75 : 0.5,
+      gradient,
+    }).addTo(map);
+    return () => { map.removeLayer(heat); };
+  }, [map, gradient, dark, points]);
+  return null;
+}
+
 const Water: React.FC = () => {
   const { dark } = useTheme();
+  const { ponds, alerts, stats, loading } = useWaterData();
+
   const card = dark ? "#1f2937" : "#fff";
   const cardBorder = dark ? "#374151" : "#f0f0f0";
   const pageBg = dark ? "#111827" : "#f5f6fa";
   const textPrimary = dark ? "#f9fafb" : "#111";
   const textSecondary = dark ? "#9ca3af" : "#6b7280";
 
-  const [ponds, setPonds] = useState<Pond[]>([]);
-  const [alerts, setAlerts] = useState<any[]>([]);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [sortCol, setSortCol] = useState<'name' | 'ph' | 'oxygen' | 'temp' | 'turbidity' | 'waterLevel' | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -390,75 +378,12 @@ const Water: React.FC = () => {
     contrast:   { low: "#000000", mid: "#ff6600", high: "#ffffff" },
   });
 
-  useEffect(() => {
-    fetch('/api/arboretum/elements')
-      .then(r => r.ok ? r.json() : [])
-      .then((elements: any[]) => {
-        const pondEls = elements
-          .filter((el: any) => el.elementName?.toLowerCase().includes('pond'))
-          .map((el: any) => ({
-            id: el.elementID,
-            name: el.elementName,
-            pos: [Number(el.latitude), Number(el.longitude)] as [number, number],
-          }));
-
-        fetch('/api/monitoring/indicators')
-          .then(r => r.ok ? r.json() : [])
-          .then((indicators: any[]) => {
-            const newPonds: Pond[] = pondEls.map(el => {
-              const matched = indicators.find((ind: any) => {
-                const firstSensor = ind.iotSensors?.[0];
-                if (firstSensor?.elementID === el.id) return true;
-                return ind.kpiCategory?.toLowerCase() === el.name.toLowerCase();
-              });
-              return {
-                name: el.name,
-                section: '',
-                type: 'Monitored',
-                desc: '',
-                pos: el.pos,
-                ph:         matched && matched.phValue > 0          ? matched.phValue          : null,
-                oxygen:     matched && matched.airQualityValue > 0  ? matched.airQualityValue  : null,
-                temp:       matched && matched.temperatureValue > 0 ? matched.temperatureValue : null,
-                turbidity:  matched && matched.turbidityValue > 0   ? matched.turbidityValue   : null,
-                waterLevel: matched && matched.waterLevelValue > 0    ? matched.waterLevelValue    : null,
-              };
-            });
-            setPonds(newPonds);
-          })
-          .catch(err => console.error('Failed to fetch indicators:', err));
-      })
-      .catch(err => console.error('Failed to fetch elements:', err));
-
-    fetch('/api/monitoring/alerts')
-      .then(res => res.ok ? res.json() : [])
-      .then(data => setAlerts(Array.isArray(data) ? data : []))
-      .catch(() => {});
-  }, []);
-
   const heatPoints = useMemo(() =>
     ponds
       .filter(p => p.ph !== null && p.pos !== null)
       .map(p => [p.pos![0], p.pos![1], phToIntensity(p.ph!)] as [number, number, number]),
     [ponds]
   );
-
-  const stats = useMemo(() => {
-    if (ponds.length === 0) return null;
-    const withPh         = ponds.filter(p => p.ph         !== null);
-    const withO2         = ponds.filter(p => p.oxygen     !== null);
-    const withTemp       = ponds.filter(p => p.temp       !== null);
-    const withTurbidity  = ponds.filter(p => p.turbidity  !== null);
-    const withWaterLevel = ponds.filter(p => p.waterLevel !== null);
-
-    const avgPh         = withPh.length         > 0 ? withPh.reduce((s, p)         => s + p.ph!,         0) / withPh.length         : null;
-    const avgO2         = withO2.length         > 0 ? withO2.reduce((s, p)         => s + p.oxygen!,     0) / withO2.length         : null;
-    const avgTemp       = withTemp.length       > 0 ? withTemp.reduce((s, p)       => s + p.temp!,       0) / withTemp.length       : null;
-    const avgTurbidity  = withTurbidity.length  > 0 ? withTurbidity.reduce((s, p)  => s + p.turbidity!,  0) / withTurbidity.length  : null;
-    const avgWaterLevel = withWaterLevel.length > 0 ? withWaterLevel.reduce((s, p) => s + p.waterLevel!, 0) / withWaterLevel.length : null;
-
-    return { avgPh, avgO2, avgTemp, avgTurbidity, avgWaterLevel, total: ponds.length };
-  }, [ponds]);
 
   // Maps sensorType → which indicator field to read + display label + unit
   const SENSOR_MAP: Record<string, { getValue: (ind: any) => number; label: string; unit: string }> = {
@@ -811,7 +736,7 @@ const Water: React.FC = () => {
         <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, fontWeight: 600, color: textPrimary }}>
           All Monitored Locations
         </div>
-        {ponds.length === 0 ? (
+        {loading ? (
           <div style={{ padding: "24px", textAlign: "center", color: textSecondary, fontSize: 13 }}>
             Loading water quality data…
           </div>
