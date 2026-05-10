@@ -89,7 +89,7 @@ export function useWaterData(): UseWaterDataReturn {
     // Set up 30-second refresh interval
     const interval = setInterval(() => {
       fetchData();
-    }, 30000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [fetchData]);
