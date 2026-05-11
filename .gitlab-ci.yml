@@ -15,6 +15,15 @@ build_frontend:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   script:
+    # 1. Login to Docker Hub (CRITICAL: this provides authenticated rate limits)
+
+    # Use your Docker Hub Username and Personal Access Token (PAT)
+
+    - echo "$DH_PAT" | docker login -u "$DHI_USER" --password-stdin
+
+    # 1. Login to Docker Hub (to pull base images like node/nginx)
+    - echo "$DHI_PASSWORD" | docker login dhi.io -u "$DHI_USER" --password-stdin
+
     # 1. Login to project registry
     - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
     
