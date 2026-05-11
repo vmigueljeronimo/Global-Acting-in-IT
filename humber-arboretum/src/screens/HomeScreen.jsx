@@ -44,20 +44,22 @@ export default function HomeScreen() {
       </div>
 
       {/* Bottom nav */}
-      <div className="bottom-nav">
+      <div className={styles.bottomNav}>
         <button
-          className="nav-btn"
+          className={styles.primaryNav}
           onClick={() => navigate('/fish')}
           aria-label={strings.aquaticLife}
         >
-          <IconFish size={28} />
+          <IconFish size={30} color="#fff" />
+          <span>{strings.aquaticLife}</span>
         </button>
         <button
-          className="nav-btn"
+          className={styles.secondaryNav}
           onClick={() => navigate('/reports')}
-          aria-label={strings.reportsLabel || 'Relatórios'}
+          aria-label={strings.reportsLabel || 'Reports'}
         >
-          <IconComingSoon size={28} />
+          <IconComingSoon size={16} color="#5a8a6e" />
+          <span>{strings.reportsLabel || 'Reports'}</span>
         </button>
       </div>
 
