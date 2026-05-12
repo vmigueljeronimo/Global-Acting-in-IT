@@ -1,12 +1,9 @@
-//Contact data model
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace Arboretum.Backend.Model;
 
-// This class acts as a blueprint for a single entry in the address book.
-// Maps to the "Contacts" table in the database.
 public class UserData
 {
     [Key]
