@@ -1,7 +1,8 @@
 namespace Arboretum.Backend.DTOs
 {
     public record IndicatorUpdateRequest(
-        float? TemperatureValue = null,
+        float? AirTemperatureValue = null,
+        float? WaterTemperatureValue = null,
         float? PHValue = null,
         float? TurbidityValue = null,
         float? AirQualityValue = null,

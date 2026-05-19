@@ -61,12 +61,13 @@ public class MonitoringService
         return reading;
     }
 
-    public async Task<AnalyticsIndicator?> UpdateIndicatorAsync(int id, float? temperature, float? ph, float? turbidity, float? airQuality, float? light, float? humidity, float? waterLevel)
+    public async Task<AnalyticsIndicator?> UpdateIndicatorAsync(int id, float? airTemperature, float? waterTemperature, float? ph, float? turbidity, float? airQuality, float? light, float? humidity, float? waterLevel)
     {
         var indicator = await _db.AnalyticsIndicators.FindAsync(id);
         if (indicator == null) return null;
 
-        if (temperature.HasValue) indicator.TemperatureValue = temperature.Value;
+        if (airTemperature.HasValue) indicator.AirTemperatureValue = airTemperature.Value;
+        if (waterTemperature.HasValue) indicator.WaterTemperatureValue = waterTemperature.Value;
         if (ph.HasValue) indicator.PHValue = ph.Value;
         if (turbidity.HasValue) indicator.TurbidityValue = turbidity.Value;
         if (airQuality.HasValue) indicator.AirQualityValue = airQuality.Value;

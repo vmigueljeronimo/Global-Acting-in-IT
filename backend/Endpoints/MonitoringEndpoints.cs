@@ -48,7 +48,8 @@ public static class MonitoringEndpoints
         {
             var updated = await service.UpdateIndicatorAsync(
                 id,
-                request.TemperatureValue,
+                request.AirTemperatureValue,
+                request.WaterTemperatureValue,
                 request.PHValue,
                 request.TurbidityValue,
                 request.AirQualityValue,
