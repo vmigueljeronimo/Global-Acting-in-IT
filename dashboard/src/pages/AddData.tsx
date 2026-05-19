@@ -149,7 +149,7 @@ const AddData: React.FC = () => {
           setSubmitError('Please select a location.');
           return;
         }
-        if (!waterForm.ph && !waterForm.temperature && !waterForm.dissolvedOxygen && !waterForm.turbidity) {
+        if (!waterForm.ph && !waterForm.airTemperature && !waterForm.waterTemperature && !waterForm.dissolvedOxygen && !waterForm.turbidity) {
           setSubmitError('Enter at least one water quality measurement.');
           return;
         }
