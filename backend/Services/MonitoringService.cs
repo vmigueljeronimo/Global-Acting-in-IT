@@ -89,6 +89,21 @@ public class MonitoringService
             .ToListAsync();
     }
 
+    public async Task<bool> DeleteIndicatorAsync(int id)
+    {
+        var indicator = await _db.AnalyticsIndicators
+            .Include(a => a.IotSensors)
+            .FirstOrDefaultAsync(a => a.IndicatorID == id);
+        if (indicator == null) return false;
+
+        foreach (var sensor in indicator.IotSensors)
+            sensor.IndicatorID = null;
+
+        _db.AnalyticsIndicators.Remove(indicator);
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<Alert> CreateAlertAsync(Alert newAlert)
     {
         _db.Alerts.Add(newAlert);

@@ -52,6 +52,30 @@ public class ArboretumService
         return newTree;
     }
 
+    public async Task<TreeSpecies?> UpdateTreeAsync(int id, TreeSpecies updatedTree)
+    {
+        var tree = await _db.TreeSpecies.FindAsync(id);
+        if (tree == null) return null;
+
+        tree.CommonName = updatedTree.CommonName;
+        tree.ScientificName = updatedTree.ScientificName;
+        tree.HabitatType = updatedTree.HabitatType;
+        tree.Description = updatedTree.Description;
+
+        await _db.SaveChangesAsync();
+        return tree;
+    }
+
+    public async Task<bool> DeleteTreeAsync(int id)
+    {
+        var tree = await _db.TreeSpecies.FindAsync(id);
+        if (tree == null) return false;
+
+        _db.TreeSpecies.Remove(tree);
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     // --- Landscape Elements ---
     public async Task<List<LandscapeElement>> GetAllElementsAsync()
         => await _db.LandscapeElements.ToListAsync();
@@ -64,5 +88,29 @@ public class ArboretumService
         _db.LandscapeElements.Add(newElement);
         await _db.SaveChangesAsync();
         return newElement;
+    }
+
+    public async Task<LandscapeElement?> UpdateElementAsync(int id, LandscapeElement updatedElement)
+    {
+        var element = await _db.LandscapeElements.FindAsync(id);
+        if (element == null) return null;
+
+        element.ElementName = updatedElement.ElementName;
+        element.Latitude = updatedElement.Latitude;
+        element.Longitude = updatedElement.Longitude;
+        element.QRCodeToken = updatedElement.QRCodeToken;
+
+        await _db.SaveChangesAsync();
+        return element;
+    }
+
+    public async Task<bool> DeleteElementAsync(int id)
+    {
+        var element = await _db.LandscapeElements.FindAsync(id);
+        if (element == null) return false;
+
+        _db.LandscapeElements.Remove(element);
+        await _db.SaveChangesAsync();
+        return true;
     }
 }
