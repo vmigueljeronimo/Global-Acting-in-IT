@@ -38,6 +38,16 @@ public class ArboretumService
         return fish;
     }
 
+    public async Task<bool> DeleteFishAsync(int id)
+    {
+        var fish = await _db.FishSpecies.FindAsync(id);
+        if (fish == null) return false;
+
+        _db.FishSpecies.Remove(fish);
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     // --- Tree Species ---
     public async Task<List<TreeSpecies>> GetAllTreesAsync()
         => await _db.TreeSpecies.ToListAsync();
