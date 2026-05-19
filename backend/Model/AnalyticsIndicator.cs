@@ -11,9 +11,9 @@ namespace Arboretum.Backend.Model;
 public class AnalyticsIndicator
 {
     // Primary Key for the table.
-    [Key] 
+    [Key]
     public int IndicatorID { get; set; }
-    
+
     // The actual recorded values from various sensors and when they were taken.
     public float TemperatureValue { get; set; }
     public float TurbidityValue { get; set; }
@@ -21,10 +21,11 @@ public class AnalyticsIndicator
     public float PHValue { get; set; }
     public float LightValue { get; set; }
     public float HumidityValue { get; set; }
+    public float WaterLevelValue { get; set; }
     public DateTime Timestamp { get; set; }
-    
+
     // The category of data (e.g., 'Temperature'). Limited to 50 characters.
-    [MaxLength(50)] 
+    [MaxLength(50)]
     public string KPICategory { get; set; } = string.Empty;
 
     // Navigation property for 1:N relationship with Alert

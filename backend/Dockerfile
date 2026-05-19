@@ -1,4 +1,4 @@
-
+#test
 #Uses the dhi/dotnet .NET 10 SDK image for building the app
 FROM dhi.io/dotnet:9-sdk AS build
 

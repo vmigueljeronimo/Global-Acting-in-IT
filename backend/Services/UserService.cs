@@ -33,8 +33,30 @@ public class UserService
         user.Password = BCrypt.Net.BCrypt.HashPassword(user.Password);
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        
+
         return user;
+    }
+
+    public async Task<UserData?> UpdateUserAsync(int id, string? role, bool? isActivated)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user == null) return null;
+
+        if (role != null) user.Role = role;
+        if (isActivated.HasValue) user.IsActivated = isActivated.Value;
+
+        await _db.SaveChangesAsync();
+        return user;
+    }
+
+    public async Task<bool> DeleteUserAsync(int id)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user == null) return false;
+
+        _db.Users.Remove(user);
+        await _db.SaveChangesAsync();
+        return true;
     }
 
     // compare plain text login attempt with hashed DB password
@@ -43,12 +65,17 @@ public class UserService
         var normalizedEmail = email.Trim().ToLower();
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
-        
+
         if (user == null) return null;
 
         // returns true if the password matches the hash from the db otherwise it is false
         bool isValid = BCrypt.Net.BCrypt.Verify(plainTextPassword, user.Password);
-        
-        return isValid ? user : null;
+
+        if (!isValid) return null;
+
+        // Check if user is activated
+        if (!user.IsActivated) return null;
+
+        return user;
     }
 }

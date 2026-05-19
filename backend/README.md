@@ -1,93 +1,436 @@
-# Backend
+# Arboretum Backend
 
+A RESTful Web API built with **ASP.NET Core 9.0** that powers a smart arboretum management platform. The system handles nature data (trees, fish, landscape), real-time IoT sensor monitoring, visitor engagement tracking, and user authentication.
 
+---
 
-## Getting started
+## Table of Contents
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- [What Is This Project?](#what-is-this-project)
+- [Architecture Overview](#architecture-overview)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Data Models](#data-models)
+- [API Endpoints](#api-endpoints)
+- [Services](#services)
+- [Authentication](#authentication)
+- [Databases](#databases)
+- [Running the Project](#running-the-project)
+- [Running Tests](#running-tests)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Docker](#docker)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## What Is This Project?
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+This backend serves as the brain of an arboretum (botanical garden / nature park) digital platform. It does four main things:
+
+1. **Nature catalog** — stores and serves data about tree species, fish species, and physical landscape elements (ponds, trails, garden zones) with GPS coordinates and QR codes.
+2. **IoT Monitoring** — receives readings from hardware sensors installed around the park (temperature, moisture, air quality, pH, light, humidity) and stores them as time-series data. Supports configurable alert thresholds.
+3. **Visitor Engagement** — logs visitor interactions (e.g., scanning a QR code at a landscape element) including device type and timestamp.
+4. **User Management** — handles account registration and login with securely hashed passwords.
+
+The API is consumed by a frontend dashboard and by IoT devices posting sensor data.
+
+---
+
+## Architecture Overview
 
 ```
-cd existing_repo
-git remote add origin https://git.technikum-wien.at/global-acting-in-it/unlymmited-potential/backend.git
-git branch -M main
-git push -uf origin main
+┌─────────────────────────────────────────────────────────────┐
+│                     ASP.NET Core 9 API                      │
+│                                                             │
+│  ┌─────────────┐   ┌─────────────┐   ┌─────────────────┐   │
+│  │  Endpoints  │ → │  Services   │ → │   EF Core ORM   │   │
+│  │  (Routes)   │   │  (Business  │   │   (Data Access) │   │
+│  │             │   │   Logic)    │   │                 │   │
+│  └─────────────┘   └─────────────┘   └────────┬────────┘   │
+└───────────────────────────────────────────────┼────────────┘
+                                                │
+                    ┌───────────────────────────┴───────────┐
+                    │           PostgreSQL                   │
+                    │  ┌──────────────┐  ┌───────────────┐  │
+                    │  │ arboretumdb  │  │   contactdb   │  │
+                    │  │ (nature +    │  │  (users only) │  │
+                    │  │  IoT data)   │  │               │  │
+                    │  └──────────────┘  └───────────────┘  │
+                    └───────────────────────────────────────┘
 ```
 
-## Integrate with your tools
+**How a request flows through the system:**
 
-* [Set up project integrations](https://git.technikum-wien.at/global-acting-in-it/unlymmited-potential/backend/-/settings/integrations)
+1. A client (browser, IoT sensor, mobile app) sends an HTTP request to the API.
+2. The matching **Endpoint** receives the request and calls the appropriate **Service**.
+3. The **Service** contains the business logic — validation, data transformation, rules.
+4. The Service uses an **EF Core DbContext** to read from or write to **PostgreSQL**.
+5. The result travels back through the same chain and is returned as JSON.
 
-## Collaborate with your team
+**Key architectural decisions:**
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+- **Minimal APIs** — routes are registered as lightweight extension methods, not traditional MVC controllers. This keeps the code concise.
+- **Service layer** — all business logic lives in service classes, keeping routes thin and testable.
+- **Two separate databases** — user data is isolated in its own `contactdb` database for a clean security boundary, keeping authentication data separate from arboretum data.
+- **Dependency Injection** — all services are registered as scoped (one instance per HTTP request) and injected automatically by the framework.
+- **Code-first database** — the database schema is derived from C# entity classes. On first startup, EF Core creates the tables automatically.
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## Project Structure
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```
+backend/
+├── Endpoints/                 # API route definitions (one file per feature area)
+│   ├── ArboretumEndpoints.cs  # Trees, fish, landscape elements
+│   ├── MonitoringEndpoints.cs # IoT sensors, sensor readings, alerts
+│   ├── EngagementEndpoints.cs # Visitor interaction logging
+│   ├── UserEndpoints.cs       # Registration and login
+│   └── PictureEndpoints.cs    # Image upload and retrieval
+│
+├── Services/                  # Business logic (one class per feature area)
+│   ├── ArboretumService.cs    # CRUD for arboretum data
+│   ├── MonitoringService.cs   # Sensor management and analytics
+│   ├── EngagementService.cs   # Interaction tracking
+│   └── UserService.cs         # Registration and auth with BCrypt
+│
+├── Model/                     # Database entities and EF Core contexts
+│   ├── ArboretumDbContext.cs  # Main arboretum database context
+│   ├── UserDbContext.cs       # Separate user database context
+│   ├── TreeSpecies.cs
+│   ├── FishSpecies.cs
+│   ├── LandscapeElement.cs
+│   ├── IotSensor.cs
+│   ├── AnalyticsIndicator.cs
+│   ├── Alert.cs
+│   ├── Interaction.cs
+│   └── UserData.cs
+│
+├── DTOs/                      # API request/response data shapes
+│   └── UserRegistrationRequest.cs
+│
+├── tests/                     # xUnit test suite
+│   └── Arboretum.Backend.Tests/
+│       ├── BasicTests.cs
+│       └── UserServiceTests.cs
+│
+├── DataSeeder.cs              # Seeds mock data on first startup (dev convenience)
+├── Program.cs                 # Entry point: wires up DI, middleware, DB, routes
+├── Dockerfile                 # Multi-stage Docker build definition
+├── docker-compose.yml         # Full stack (API + DB together)
+├── docker-compose.api.yml     # API-only deployment compose
+├── docker-compose.db.yml      # DB-only deployment compose
+├── .gitlab-ci.yml             # CI/CD pipeline definition
+├── appsettings.json           # Default app configuration
+└── appsettings.Development.json  # Local dev overrides (more verbose logging)
+```
 
-***
+---
 
-# Editing this README
+## Tech Stack
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+| Layer | Technology | Why |
+|---|---|---|
+| Language | C# 13 | Strongly typed, good tooling |
+| Framework | ASP.NET Core 9.0 (Minimal APIs) | Lightweight, fast route registration |
+| ORM | Entity Framework Core 9.0 | Code-first schema, LINQ queries |
+| Database | PostgreSQL (via Npgsql) | Reliable relational DB, good EF support |
+| Password Hashing | BCrypt.Net-Next 4.0 | Industry-standard adaptive hashing |
+| Testing | xUnit + EF Core InMemory | Fast unit tests without a real DB |
+| Containerization | Docker + Docker Compose | Consistent environments, easy deployment |
+| CI/CD | GitLab CI | Automated lint, test, build, deploy |
 
-## Suggestions for a good README
+---
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## Data Models
 
-## Name
-Choose a self-explaining name for your project.
+### Arboretum Database (`arboretumdb`)
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**TreeSpecies** — catalog of tree species found in the park
+- Fields: `SpeciesID`, `CommonName`, `ScientificName`, `Description`, `HabitatType`, `TypeID`
+- Related to landscape elements (many-to-many — a tree species can exist in multiple locations)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+**FishSpecies** — catalog of fish species in the park's water bodies
+- Fields: `SpeciesID`, `CommonName`, `ScientificName`, `Description`, `HabitatType`, `TypeID`, `ImageFileName`
+- Related to landscape elements (many-to-many)
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**LandscapeElement** — a named physical location in the park (a pond, trail section, garden zone, etc.)
+- Fields: `ElementID`, `ElementName`, `Latitude`, `Longitude`, `QRCodeToken`
+- The `QRCodeToken` is used so visitors scanning a QR code at the location can identify it uniquely
+- Has IoT sensors installed at it, and receives visitor interactions
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**IotSensor** — a hardware sensor installed at a landscape element
+- Fields: `SensorID`, `SensorName`, `SensorType`, `Status`
+- Belongs to one `LandscapeElement`, linked to an `AnalyticsIndicator`
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+**AnalyticsIndicator** — a single snapshot of sensor readings at a point in time
+- Fields: `IndicatorID`, `TemperatureValue`, `MoistureValue`, `AirQualityValue`, `PHValue`, `LightValue`, `HumidityValue`, `WaterLevelValue`, `Timestamp`, `KPICategory`
+- A new record is created each time a sensor posts readings
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+**Alert** — a threshold rule for triggering warnings on sensor data
+- Fields: `AlertID`, `MinValue`, `MaxValue`, `WarningMessage`, `ColorCode`
+- Linked to an `AnalyticsIndicator`
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**Interaction** — a record of one visitor engaging with a landscape element
+- Fields: `InteractionID`, `Timestamp`, `DeviceType`
+- Linked to the `LandscapeElement` that was interacted with
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### User Database (`contactdb`)
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+**UserData** — a registered user account
+- Fields: `Id` (auto), `Name`, `Email` (unique), `Password` (BCrypt hash), `Phone`, `Role`, `IsActivated`
+- Default role is "User".
+- `IsActivated` defaults to `false` for new registrations, requiring admin approval.
+- The `Id` field is excluded from API responses.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+---
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## API Endpoints
 
-## License
-For open source projects, say how it is licensed.
+Base URL: `http://localhost:80` (Docker) or `http://localhost:5000` (local dev)
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Interactive documentation (Swagger UI) is available at `/swagger`.
+
+### Arboretum — `/api/arboretum`
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/fish` | List all fish species |
+| GET | `/fish/{id}` | Get a fish species by ID |
+| POST | `/fish` | Create a new fish species |
+| PUT | `/fish/{id}` | Update an existing fish species |
+| GET | `/trees` | List all tree species |
+| GET | `/trees/{id}` | Get a tree species by ID |
+| POST | `/trees` | Create a new tree species |
+| GET | `/elements` | List all landscape elements |
+| GET | `/elements/{id}` | Get a landscape element by ID |
+| POST | `/elements` | Create a new landscape element |
+
+### Monitoring — `/api/monitoring`
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/sensors` | List all registered IoT sensors |
+| GET | `/sensors/{id}` | Get a sensor by ID |
+| POST | `/sensors` | Register a new sensor |
+| GET | `/sensors/{sensorId}/readings` | Get the last 50 readings for a sensor |
+| GET | `/indicators` | List all sensor reading snapshots (newest first) |
+| GET | `/indicators/{id}` | Get a specific indicator snapshot by ID |
+| POST | `/indicators` | Post a new sensor reading (timestamp auto-set) |
+| PATCH | `/indicators/{id}` | Update specific values (Temperature, pH, etc.) in a snapshot |
+| GET | `/alerts` | List all alerts |
+| POST | `/alerts` | Create a new alert threshold |
+
+### Engagement — `/api/engagement`
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/interactions` | Log a visitor interaction (timestamp auto-set) |
+| GET | `/interactions` | List all recorded interactions |
+
+### Users — `/api/users`
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/register` | Register a new user account (defaults to inactive) |
+| POST | `/login` | Authenticate with email and password (requires activation) |
+| GET | `/` | List all users (for Admin Dashboard) |
+| PATCH | `/{id}` | Update user role or activation status (for Admin Dashboard) |
+
+### Pictures — `/api/pictures`
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/` | Upload an image file (multipart/form-data) |
+| GET | `/{fileName}` | Retrieve a stored image by filename |
+
+---
+
+## Services
+
+### ArboretumService
+Handles all CRUD operations for trees, fish, and landscape elements by talking directly to `ArboretumDbContext`. Acts as the sole gatekeeper between the routes and the database for arboretum data.
+
+### MonitoringService
+Manages IoT sensors, records analytics readings, and manages alert configurations. When recording a new reading (`RecordReadingAsync`), the timestamp is set automatically by the service so that callers don't need to supply one. `GetSensorReadingsAsync` returns only the last 50 readings for a given sensor to keep payloads manageable.
+
+### EngagementService
+Logs visitor interaction events (auto-assigning a timestamp) and retrieves the full interaction history. Simple by design — the main value is the time-series of when and where visitors engage.
+
+### UserService
+Handles registration, login, and management logic:
+- Validates that the email contains `@` and `.`
+- Normalises email to lowercase before saving or comparing (prevents `User@example.com` vs `user@example.com` duplicates)
+- Hashes passwords with BCrypt before saving — the raw password is never stored
+- **Activation Check:** Login returns `null` if the user account is not activated (`IsActivated = false`)
+- **Management:** Supports listing all users and updating `Role` and `IsActivated` status for administrative purposes
+
+---
+
+## Authentication
+
+The project uses **email + password** authentication with BCrypt hashing. There are no JWT tokens or session cookies — the API is stateless and the consuming frontend manages session state.
+
+**Registration request body:**
+```json
+{
+  "name": "Jane Smith",
+  "email": "jane@example.com",
+  "password": "secret123",
+  "phone": "+31612345678"
+}
+```
+
+**Login request body:**
+```json
+{
+  "email": "jane@example.com",
+  "password": "secret123"
+}
+```
+
+On successful login the user object is returned, including their `Role` and `IsActivated` status. On failure, `401 Unauthorized` is returned (also returned if the account is not yet activated).
+
+---
+
+## Databases
+
+Two separate PostgreSQL databases are used, connected via two different EF Core DbContexts:
+
+| Database | Context class | What it stores |
+|---|---|---|
+| `arboretumdb` | `ArboretumDbContext` | Trees, fish, landscape elements, IoT sensors, sensor readings, alerts, visitor interactions |
+| `contactdb` | `UserDbContext` | User accounts only |
+
+Both databases are created automatically on first startup using EF Core's `EnsureCreated()`. 
+
+**Seeding:**
+- If `arboretumdb` is empty, `DataSeeder.cs` populates it with sample nature and IoT data.
+- If `contactdb` is empty, a default **Admin User** is created:
+    - **Email:** `admin@arboretum.com`
+    - **Password:** `Admin123!`
+    - **Role:** `Admin` (Activated)
+
+**Default connection strings (local dev):**
+```
+Host=localhost; Port=5432; Username=postgres; Password=postgres
+```
+
+When running via Docker Compose the connection strings are overridden through environment variables to point at the containerised database service.
+
+---
+
+## Running the Project
+
+### Option 1 — Docker Compose (recommended)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) to be installed and running.
+
+```bash
+# Clone the repo and navigate to the backend folder
+cd backend
+
+# Start both the API and the database together
+docker compose up -d
+
+# API is now available at:
+http://localhost:80
+
+# Swagger UI (interactive API docs):
+http://localhost:80/swagger
+```
+
+```bash
+# Stop and remove containers
+docker compose down
+```
+
+### Option 2 — Local development (without Docker)
+
+Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download) and a running PostgreSQL instance on port 5432.
+
+```bash
+# Make sure PostgreSQL is running with:
+#   username = postgres
+#   password = postgres
+#   port     = 5432
+
+# Run the API
+dotnet run
+
+# API: http://localhost:5000
+# Swagger: http://localhost:5000/swagger
+```
+
+You can change the connection strings in `appsettings.Development.json` to match your local PostgreSQL setup.
+
+---
+
+## Running Tests
+
+Tests use an **in-memory database** so no real PostgreSQL instance is needed.
+
+```bash
+# From the backend root directory
+dotnet test
+
+# With detailed output
+dotnet test --logger "console;verbosity=detailed"
+```
+
+**What is tested:**
+
+| File | Tests |
+|---|---|
+| `BasicTests.cs` | 1 sanity check — confirms the test runner works |
+| `UserServiceTests.cs` | 9 tests covering: password is hashed on registration, default "User" role assigned, default inactive status, invalid email rejection, duplicate email rejection, successful login for activated users, login failure for inactive users, wrong password returns null, user update (role/activation) |
+| `MonitoringServiceTests.cs` | 2 tests covering: partial update of indicator values (Temperature, pH), handling of non-existent IDs |
+
+---
+
+## CI/CD Pipeline
+
+The project uses a **GitLab CI** pipeline (`.gitlab-ci.yml`) with four sequential stages:
+
+```
+lint  →  test  →  build  →  deploy
+```
+
+| Stage | Job | What it does |
+|---|---|---|
+| **lint** | `lint_code` | Runs `dotnet format --verify-no-changes` — fails the pipeline if any file is not properly formatted |
+| **test** | `run_unit_tests` | Runs `dotnet test` to execute the full xUnit suite |
+| **build** | `build_api` | Builds a Docker image and pushes it to the private GitLab Container Registry |
+| **deploy** | `deploy_infrastructure` | Copies the compose files to the production servers via `scp` and restarts containers via `ssh` |
+
+**Tagging strategy:**
+- Branches other than `main` are tagged with the branch slug (e.g., `feature-sensors`)
+- The `main` branch is additionally tagged as `latest`
+- Only `main` triggers the deploy stage
+
+**Production servers:**
+- API server: `172.16.20.20` — runs `docker-compose.api.yml`
+- Database server: `172.16.20.30` — runs `docker-compose.db.yml`
+
+---
+
+## Docker
+
+The `Dockerfile` uses a **multi-stage build** to keep the final image small:
+
+1. **Build stage** — uses the full .NET SDK image to restore packages and compile the project
+2. **Runtime stage** — copies only the compiled output into a lightweight ASP.NET runtime image
+
+```
+Exposed port: 80
+Entry point:  dotnet Arboretum.Backend.dll
+```
+
+Three Docker Compose files are provided:
+
+| File | Purpose |
+|---|---|
+| `docker-compose.yml` | Local development — API and DB on the same machine |
+| `docker-compose.api.yml` | Production — API container only (expects external DB) |
+| `docker-compose.db.yml` | Production — PostgreSQL container only |
+
+The split between `api` and `db` compose files allows them to be deployed and managed independently on separate servers, which is exactly what the CI/CD deploy stage does.

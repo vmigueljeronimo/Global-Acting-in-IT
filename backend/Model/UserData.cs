@@ -10,7 +10,7 @@ public class UserData
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     [JsonIgnore]
     public int Id { get; set; }
-    
+
     [Required]
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
@@ -22,5 +22,10 @@ public class UserData
     public string Password { get; set; } = string.Empty;
     [MaxLength(20)]
     public string? Phone { get; set; }
-  
+    [Required]
+    [MaxLength(20)]
+    public string Role { get; set; } = "User";
+    [Required]
+    public bool IsActivated { get; set; } = false;
+
 }

@@ -24,4 +24,3 @@ namespace Arboretum.Backend.Model
         public DbSet<UserData> Users { get; set; } = null!;
     }
 }
-    

@@ -11,7 +11,7 @@ public class Interaction
     // [Key] marks this as the Primary Key for the database table.
     [Key]
     public int InteractionID { get; set; }
-    
+
     // [MaxLength(50)] restricts the database column size to 50 characters.
     // '= string.Empty;' prevents null reference errors in C#.
     public DateTime Timestamp { get; set; }

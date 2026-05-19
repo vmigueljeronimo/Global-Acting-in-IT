@@ -13,10 +13,10 @@ public class MonitoringService
     }
 
     // --- IoT Sensor Logic ---
-    public async Task<List<IotSensor>> GetAllSensorsAsync() 
+    public async Task<List<IotSensor>> GetAllSensorsAsync()
         => await _db.IotSensors.Include(s => s.LandscapeElement).Include(s => s.AnalyticsIndicator).ToListAsync();
 
-    public async Task<IotSensor?> GetSensorByIdAsync(int id) 
+    public async Task<IotSensor?> GetSensorByIdAsync(int id)
         => await _db.IotSensors.Include(s => s.LandscapeElement).Include(s => s.AnalyticsIndicator).FirstOrDefaultAsync(s => s.SensorID == id);
 
     public async Task<IotSensor> RegisterSensorAsync(IotSensor newSensor)
@@ -53,12 +53,31 @@ public class MonitoringService
 
     public async Task<AnalyticsIndicator> RecordReadingAsync(AnalyticsIndicator reading)
     {
-        if (reading.Timestamp == default) 
+        if (reading.Timestamp == default)
             reading.Timestamp = DateTime.UtcNow;
 
         _db.AnalyticsIndicators.Add(reading);
         await _db.SaveChangesAsync();
         return reading;
+    }
+
+    public async Task<AnalyticsIndicator?> UpdateIndicatorAsync(int id, float? temperature, float? ph, float? turbidity, float? airQuality, float? light, float? humidity, float? waterLevel)
+    {
+        var indicator = await _db.AnalyticsIndicators.FindAsync(id);
+        if (indicator == null) return null;
+
+        if (temperature.HasValue) indicator.TemperatureValue = temperature.Value;
+        if (ph.HasValue) indicator.PHValue = ph.Value;
+        if (turbidity.HasValue) indicator.TurbidityValue = turbidity.Value;
+        if (airQuality.HasValue) indicator.AirQualityValue = airQuality.Value;
+        if (light.HasValue) indicator.LightValue = light.Value;
+        if (humidity.HasValue) indicator.HumidityValue = humidity.Value;
+        if (waterLevel.HasValue) indicator.WaterLevelValue = waterLevel.Value;
+
+        indicator.Timestamp = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return indicator;
     }
 
     // Get all alerts with the related indicator data included
