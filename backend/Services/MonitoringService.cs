@@ -89,6 +89,16 @@ public class MonitoringService
             .ToListAsync();
     }
 
+    public async Task<bool> DeleteIndicatorAsync(int id)
+    {
+        var indicator = await _db.AnalyticsIndicators.FindAsync(id);
+        if (indicator == null) return false;
+
+        _db.AnalyticsIndicators.Remove(indicator);
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<Alert> CreateAlertAsync(Alert newAlert)
     {
         _db.Alerts.Add(newAlert);

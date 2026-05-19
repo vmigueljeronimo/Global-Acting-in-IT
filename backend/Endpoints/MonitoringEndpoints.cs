@@ -60,6 +60,12 @@ public static class MonitoringEndpoints
             return updated is not null ? Results.Ok(updated) : Results.NotFound();
         });
 
+        group.MapDelete("/indicators/{id:int}", async (int id, MonitoringService service) =>
+        {
+            var deleted = await service.DeleteIndicatorAsync(id);
+            return deleted ? Results.NoContent() : Results.NotFound();
+        });
+
         // Get all alerts
         group.MapGet("/alerts", async (MonitoringService service) =>
             await service.GetAllAlertsAsync());

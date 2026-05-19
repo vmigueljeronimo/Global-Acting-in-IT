@@ -39,8 +39,19 @@ public static class ArboretumEndpoints
         group.MapPost("/trees", async (TreeSpecies tree, ArboretumService service) =>
         {
             var created = await service.CreateTreeAsync(tree);
-
             return Results.Created($"/api/arboretum/trees/{created.SpeciesID}", created);
+        });
+
+        group.MapPut("/trees/{id:int}", async (int id, TreeSpecies updatedTree, ArboretumService service) =>
+        {
+            var tree = await service.UpdateTreeAsync(id, updatedTree);
+            return tree is not null ? Results.Ok(tree) : Results.NotFound();
+        });
+
+        group.MapDelete("/trees/{id:int}", async (int id, ArboretumService service) =>
+        {
+            var deleted = await service.DeleteTreeAsync(id);
+            return deleted ? Results.NoContent() : Results.NotFound();
         });
 
         // --- Landscape Element Endpoints ---
@@ -54,6 +65,18 @@ public static class ArboretumEndpoints
         {
             var created = await service.CreateElementAsync(element);
             return Results.Created($"/api/arboretum/elements/{created.ElementID}", created);
+        });
+
+        group.MapPut("/elements/{id:int}", async (int id, LandscapeElement updatedElement, ArboretumService service) =>
+        {
+            var element = await service.UpdateElementAsync(id, updatedElement);
+            return element is not null ? Results.Ok(element) : Results.NotFound();
+        });
+
+        group.MapDelete("/elements/{id:int}", async (int id, ArboretumService service) =>
+        {
+            var deleted = await service.DeleteElementAsync(id);
+            return deleted ? Results.NoContent() : Results.NotFound();
         });
     }
 }
