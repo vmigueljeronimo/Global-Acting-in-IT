@@ -32,7 +32,8 @@ public class MonitoringServiceTests : IDisposable
         // Arrange
         var indicator = new AnalyticsIndicator
         {
-            TemperatureValue = 20.0f,
+            AirTemperatureValue = 20.0f,
+            WaterTemperatureValue = 18.0f,
             PHValue = 7.0f,
             KPICategory = "Test Category",
             Timestamp = DateTime.UtcNow.AddHours(-1)
@@ -45,7 +46,8 @@ public class MonitoringServiceTests : IDisposable
         // Act
         var result = await _monitoringService.UpdateIndicatorAsync(
             indicator.IndicatorID,
-            temperature: 25.5f,
+            airTemperature: 25.5f,
+            waterTemperature: 22.0f,
             ph: 6.5f,
             turbidity: null,
             airQuality: null,
@@ -56,13 +58,15 @@ public class MonitoringServiceTests : IDisposable
 
         // Assert
         Assert.NotNull(result);
-        Assert.Equal(25.5f, result.TemperatureValue);
+        Assert.Equal(25.5f, result.AirTemperatureValue);
+        Assert.Equal(22.0f, result.WaterTemperatureValue);
         Assert.Equal(6.5f, result.PHValue);
         Assert.Equal(1.8f, result.WaterLevelValue);
         Assert.NotEqual(originalTimestamp, result.Timestamp);
 
         var dbIndicator = await _db.AnalyticsIndicators.FindAsync(indicator.IndicatorID);
-        Assert.Equal(25.5f, dbIndicator!.TemperatureValue);
+        Assert.Equal(25.5f, dbIndicator!.AirTemperatureValue);
+        Assert.Equal(22.0f, dbIndicator.WaterTemperatureValue);
         Assert.Equal(6.5f, dbIndicator.PHValue);
     }
 
@@ -72,7 +76,8 @@ public class MonitoringServiceTests : IDisposable
         // Act
         var result = await _monitoringService.UpdateIndicatorAsync(
             999,
-            temperature: 25.5f,
+            airTemperature: 25.5f,
+            waterTemperature: 22.0f,
             ph: 6.5f,
             turbidity: null,
             airQuality: null,
