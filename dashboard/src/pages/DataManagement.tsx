@@ -37,10 +37,10 @@ type SortDir = "asc" | "desc";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: "trees",     label: "Trees",          icon: <TreePine size={15} /> },
-  { id: "water",     label: "Water",  icon: <Droplets size={15} /> },
-  { id: "locations", label: "Locations",       icon: <MapPin   size={15} /> },
+const TABS: { id: Tab; label: string; icon: React.ReactNode; activeLight: string; activeDark: string; activeBgLight: string; activeBgDark: string }[] = [
+  { id: "trees",     label: "Trees",     icon: <TreePine size={15} />, activeLight: "#16a34a", activeDark: "#4ade80", activeBgLight: "#f0fdf4", activeBgDark: "#14532d" },
+  { id: "water",     label: "Water",     icon: <Droplets size={15} />, activeLight: "#2563eb", activeDark: "#60a5fa", activeBgLight: "#eff6ff", activeBgDark: "#1e3a5f" },
+  { id: "locations", label: "Locations", icon: <MapPin   size={15} />, activeLight: "#374151", activeDark: "#d1d5db", activeBgLight: "#f3f4f6", activeBgDark: "#1f2937" },
 ];
 
 const HABITATS = ["All", "Forest", "Riparian", "Garden", "Unknown"];
@@ -509,8 +509,8 @@ const DataManagement = () => {
               display: "flex", alignItems: "center", gap: 7,
               padding: "9px 18px", borderRadius: 10, border: "none", cursor: "pointer",
               fontWeight: active ? 700 : 500, fontSize: 14,
-              background: active ? (dark ? "#1e3a5f" : "#eff6ff") : (dark ? "#374151" : "#f3f4f6"),
-              color: active ? (dark ? "#60a5fa" : "#2563eb") : (dark ? "#9ca3af" : "#6b7280"),
+              background: active ? (dark ? tab.activeBgDark : tab.activeBgLight) : (dark ? "#374151" : "#f3f4f6"),
+              color: active ? (dark ? tab.activeDark : tab.activeLight) : (dark ? "#9ca3af" : "#6b7280"),
               transition: "all 0.15s",
             }}>
               {tab.icon}{tab.label}
