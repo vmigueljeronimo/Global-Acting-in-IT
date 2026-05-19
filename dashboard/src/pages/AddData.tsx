@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { CheckCircle, HelpCircle, Droplets, TreePine, AlertCircle } from "lucide-react";
+import { CheckCircle, HelpCircle, Droplets, TreePine, AlertCircle, Fish, Upload } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
 const Tooltip = ({ text }: { text: string }) => {
@@ -48,6 +48,14 @@ interface TreeForm {
   notes: string;
 }
 
+interface FishForm {
+  commonName: string;
+  scientificName: string;
+  habitat: string;
+  description: string;
+  imageFileName: string;
+}
+
 const initialWater: WaterForm = {
   date: "", time: "", location: "",
   ph: "", dissolvedOxygen: "", temperature: "", turbidity: "", notes: "",
@@ -58,6 +66,10 @@ const initialTree: TreeForm = {
   habitat: "Forest", lat: "", lng: "", notes: "",
 };
 
+const initialFish: FishForm = {
+  commonName: "", scientificName: "", habitat: "Lake", description: "", imageFileName: "",
+};
+
 const AddData: React.FC = () => {
   const { dark } = useTheme();
   const card = dark ? "#1f2937" : "#fff";
@@ -65,11 +77,13 @@ const AddData: React.FC = () => {
   const pageBg = dark ? "#111827" : "#f5f6fa";
   const textPrimary = dark ? "#f9fafb" : "#374151";
   const inputBg = dark ? "#374151" : "#f9fafb";
-  const [tab, setTab] = useState<"water" | "tree">("water");
+  const [tab, setTab] = useState<"water" | "tree" | "fish">("water");
   const [waterForm, setWaterForm] = useState<WaterForm>(initialWater);
   const [treeForm, setTreeForm] = useState<TreeForm>(initialTree);
+  const [fishForm, setFishForm] = useState<FishForm>(initialFish);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [elements, setElements] = useState<{ elementID: number; elementName: string }[]>([]);
 
@@ -92,6 +106,36 @@ const AddData: React.FC = () => {
     setSubmitError('');
   };
 
+  const handleFishChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setFishForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    setSubmitted(false);
+    setSubmitError('');
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setSubmitError('');
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/pictures", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Image upload failed");
+      const data = await res.json();
+      setFishForm(prev => ({ ...prev, imageFileName: data.fileName }));
+    } catch (err: any) {
+      setSubmitError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -111,7 +155,6 @@ const AddData: React.FC = () => {
           ? new Date(`${waterForm.date}T${waterForm.time || '00:00'}:00Z`).toISOString()
           : new Date().toISOString();
 
-        // POST a single AnalyticsIndicator with all measured values
         const res = await fetch('/api/monitoring/indicators', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -133,13 +176,12 @@ const AddData: React.FC = () => {
 
         setSubmitted(true);
         setWaterForm(initialWater);
-      } else {
+      } else if (tab === 'tree') {
         if (!treeForm.commonName.trim()) {
           setSubmitError('Common Name is required.');
           return;
         }
 
-        // POST new species to /api/arboretum/trees
         const speciesRes = await fetch('/api/arboretum/trees', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -156,7 +198,6 @@ const AddData: React.FC = () => {
           throw new Error(`Species POST failed: HTTP ${speciesRes.status}${body ? ` — ${body}` : ''}`);
         }
 
-        // POST new element to /api/arboretum/elements — only if lat/lng provided
         if (treeForm.lat && treeForm.lng) {
           const elementRes = await fetch('/api/arboretum/elements', {
             method: 'POST',
@@ -176,6 +217,32 @@ const AddData: React.FC = () => {
 
         setSubmitted(true);
         setTreeForm(initialTree);
+      } else {
+        // Fish POST
+        if (!fishForm.commonName.trim()) {
+          setSubmitError('Common Name is required.');
+          return;
+        }
+
+        const fishRes = await fetch('/api/arboretum/fish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            commonName:     fishForm.commonName.trim(),
+            scientificName: fishForm.scientificName.trim(),
+            description:    fishForm.description.trim(),
+            habitatType:    fishForm.habitat,
+            imageFileName:  fishForm.imageFileName,
+            typeID:         2, // Assuming 2 for fish
+          }),
+        });
+        if (!fishRes.ok) {
+          const body = await fishRes.text().catch(() => '');
+          throw new Error(`Fish POST failed: HTTP ${fishRes.status}${body ? ` — ${body}` : ''}`);
+        }
+
+        setSubmitted(true);
+        setFishForm(initialFish);
       }
     } catch (err) {
       console.error('Submit error:', err);
@@ -187,7 +254,8 @@ const AddData: React.FC = () => {
 
   const handleClear = () => {
     if (tab === "water") setWaterForm(initialWater);
-    else setTreeForm(initialTree);
+    else if (tab === "tree") setTreeForm(initialTree);
+    else setFishForm(initialFish);
     setSubmitted(false);
     setSubmitError('');
   };
@@ -214,7 +282,8 @@ const AddData: React.FC = () => {
       }}>
         {([
           { key: "water", label: "Water Data", icon: <Droplets size={15} /> },
-          { key: "tree", label: "Tree Data", icon: <TreePine size={15} /> },
+          { key: "tree",  label: "Tree Data",  icon: <TreePine size={15} /> },
+          { key: "fish",  label: "Fish Data",  icon: <Fish     size={15} /> },
         ] as const).map(({ key, label, icon }) => (
           <button
             key={key}
@@ -223,7 +292,9 @@ const AddData: React.FC = () => {
               display: "flex", alignItems: "center", gap: 7,
               padding: "9px 20px", borderRadius: 9, border: "none",
               fontSize: 14, fontWeight: 600, cursor: "pointer",
-              background: tab === key ? (key === "tree" ? "#16a34a" : "#2563eb") : "transparent",
+              background: tab === key
+                ? (key === "tree" ? "#16a34a" : key === "fish" ? "#ea580c" : "#2563eb")
+                : "transparent",
               color: tab === key ? "#fff" : "#6b7280",
               transition: "all 0.15s",
             }}
@@ -314,7 +385,7 @@ const AddData: React.FC = () => {
               <textarea name="notes" value={waterForm.notes} onChange={handleWaterChange} placeholder="Enter any observations, weather conditions, or notable events..." rows={4} style={{ ...inputStyle, resize: "vertical", minHeight: 90 }} />
             </div>
           </>
-        ) : (
+        ) : tab === "tree" ? (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 18 }}>
               <div>
@@ -372,21 +443,82 @@ const AddData: React.FC = () => {
               <textarea name="notes" value={treeForm.notes} onChange={handleTreeChange} placeholder="e.g., Large deciduous tree with spreading canopy…" rows={3} style={{ ...inputStyle, resize: "vertical", minHeight: 80 }} />
             </div>
           </>
+        ) : (
+          /* Fish Form */
+          <>
+            <div style={{ display: "flex", gap: 32, marginBottom: 22 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 18 }}>
+                  <div>
+                    <label style={labelStyle}>Common Name *</label>
+                    <input name="commonName" type="text" value={fishForm.commonName} onChange={handleFishChange} placeholder="e.g., Largemouth Bass" style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Scientific Name</label>
+                    <input name="scientificName" type="text" value={fishForm.scientificName} onChange={handleFishChange} placeholder="e.g., Micropterus salmoides" style={inputStyle} />
+                  </div>
+                </div>
+                <div style={{ marginBottom: 18 }}>
+                  <label style={labelStyle}>Habitat Type</label>
+                  <select name="habitat" value={fishForm.habitat} onChange={handleFishChange} style={inputStyle}>
+                    <option value="Lake">Lake</option>
+                    <option value="Pond">Pond</option>
+                    <option value="Riparian">Riparian</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ width: 200 }}>
+                <label style={labelStyle}>Species Photo</label>
+                <div
+                  onClick={() => document.getElementById("fish-upload")?.click()}
+                  style={{
+                    width: "100%", height: 160, borderRadius: 12, border: `2px dashed ${cardBorder}`,
+                    background: inputBg, display: "flex", flexDirection: "column", alignItems: "center",
+                    justifyContent: "center", cursor: "pointer", overflow: "hidden", position: "relative"
+                  }}
+                >
+                  {fishForm.imageFileName ? (
+                    <img src={`/api/pictures/${fishForm.imageFileName}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <>
+                      <Upload size={28} color={dark ? "#9ca3af" : "#6b7280"} style={{ marginBottom: 8 }} />
+                      <span style={{ fontSize: 12, color: dark ? "#9ca3af" : "#6b7280" }}>{uploading ? "Uploading…" : "Click to upload"}</span>
+                    </>
+                  )}
+                  {uploading && (
+                    <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                       <div style={{ width: 24, height: 24, border: "3px solid #fff", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+                    </div>
+                  )}
+                </div>
+                <input id="fish-upload" type="file" hidden accept="image/*" onChange={handleFileChange} />
+                <style>{` @keyframes spin { to { transform: rotate(360deg); } } `}</style>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 28 }}>
+              <label style={labelStyle}>Description / Conservation Info</label>
+              <textarea name="description" value={fishForm.description} onChange={handleFishChange} placeholder="e.g., Key predatory fish in the Humber River system…" rows={4} style={{ ...inputStyle, resize: "vertical", minHeight: 100 }} />
+            </div>
+          </>
         )}
 
         {/* Action Buttons */}
         <div style={{ display: "flex", gap: 12 }}>
           <button
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || uploading}
             style={{
-              flex: 1, background: tab === "tree" ? "#16a34a" : "#2563eb", color: "#fff",
+              flex: 1,
+              background: tab === "tree" ? "#16a34a" : tab === "fish" ? "#ea580c" : "#2563eb",
+              color: "#fff",
               border: "none", borderRadius: 10, padding: "13px",
-              fontSize: 15, fontWeight: 700, cursor: submitting ? "not-allowed" : "pointer",
-              opacity: submitting ? 0.7 : 1, transition: "opacity 0.15s"
+              fontSize: 15, fontWeight: 700, cursor: (submitting || uploading) ? "not-allowed" : "pointer",
+              opacity: (submitting || uploading) ? 0.7 : 1, transition: "opacity 0.15s"
             }}
           >
-            {submitting ? 'Submitting…' : `Log ${tab === "water" ? "Water" : "Tree"} Data`}
+            {submitting ? 'Submitting…' : `Log ${tab === "water" ? "Water" : tab === "tree" ? "Tree" : "Fish"} Data`}
           </button>
           <button
             onClick={handleClear}

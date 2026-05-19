@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import {
   Trash2, Pencil, Search, AlertCircle, TreePine, Droplets, MapPin,
   X, Check, ChevronUp, ChevronDown, ChevronsLeft, ChevronsRight,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, Fish, Image as ImageIcon, Upload,
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
@@ -12,6 +12,15 @@ interface TreeSpecies {
   scientificName: string;
   habitatType: string;
   description: string;
+}
+
+interface FishSpecies {
+  speciesID: number;
+  commonName: string;
+  scientificName: string;
+  habitatType: string;
+  description: string;
+  imageFileName?: string;
 }
 
 interface Indicator {
@@ -32,18 +41,19 @@ interface Element {
   qrCodeToken: string;
 }
 
-type Tab = "trees" | "water" | "locations";
+type Tab = "trees" | "fish" | "water" | "locations";
 type SortDir = "asc" | "desc";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode; activeLight: string; activeDark: string; activeBgLight: string; activeBgDark: string }[] = [
   { id: "trees",     label: "Trees",     icon: <TreePine size={15} />, activeLight: "#16a34a", activeDark: "#4ade80", activeBgLight: "#f0fdf4", activeBgDark: "#14532d" },
+  { id: "fish",      label: "Fish",      icon: <Fish     size={15} />, activeLight: "#ea580c", activeDark: "#fb923c", activeBgLight: "#fff7ed", activeBgDark: "#431407" },
   { id: "water",     label: "Water",     icon: <Droplets size={15} />, activeLight: "#2563eb", activeDark: "#60a5fa", activeBgLight: "#eff6ff", activeBgDark: "#1e3a5f" },
   { id: "locations", label: "Locations", icon: <MapPin   size={15} />, activeLight: "#374151", activeDark: "#d1d5db", activeBgLight: "#f3f4f6", activeBgDark: "#1f2937" },
 ];
 
-const HABITATS = ["All", "Forest", "Riparian", "Garden", "Unknown"];
+const HABITATS = ["All", "Forest", "Riparian", "Garden", "Lake", "Pond", "Unknown"];
 
 // ── Main component ────────────────────────────────────────────────────────────
 const DataManagement = () => {
@@ -59,6 +69,7 @@ const DataManagement = () => {
   const [locationTypeFilter, setLocationTypeFilter] = useState<"all" | "pond" | "tree">("all");
 
   const [trees,      setTrees]      = useState<TreeSpecies[]>([]);
+  const [fish,       setFish]       = useState<FishSpecies[]>([]);
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [elements,   setElements]   = useState<Element[]>([]);
   const [loading,    setLoading]    = useState(false);
@@ -67,6 +78,7 @@ const DataManagement = () => {
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [editData,   setEditData]   = useState<any>({});
   const [saving,     setSaving]     = useState(false);
+  const [uploading,  setUploading]  = useState(false);
 
   // ── Theme shortcuts ──────────────────────────────────────────────────────
   const cardBg       = dark ? "#1f2937" : "#fff";
@@ -85,6 +97,17 @@ const DataManagement = () => {
       if (!res.ok) throw new Error("Failed to fetch trees");
       const data = await res.json();
       setTrees(Array.isArray(data) ? data : []);
+    } catch (e: any) { setError(e.message); }
+    finally { setLoading(false); }
+  };
+
+  const fetchFish = async () => {
+    setLoading(true); setError("");
+    try {
+      const res = await fetch("/api/arboretum/fish");
+      if (!res.ok) throw new Error("Failed to fetch fish");
+      const data = await res.json();
+      setFish(Array.isArray(data) ? data : []);
     } catch (e: any) { setError(e.message); }
     finally { setLoading(false); }
   };
@@ -116,6 +139,7 @@ const DataManagement = () => {
     setHabitatFilter("All"); setLocationTypeFilter("all");
     setEditTarget(null);
     if      (activeTab === "trees")     fetchTrees();
+    else if (activeTab === "fish")      fetchFish();
     else if (activeTab === "water")     fetchIndicators();
     else                                fetchElements();
   }, [activeTab]);
@@ -152,6 +176,16 @@ const DataManagement = () => {
     );
   }, [trees, search, habitatFilter, sortKey, sortDir]);
 
+  const filteredFish = useMemo(() => {
+    const q = search.toLowerCase();
+    return sorted(
+      fish.filter(f =>
+        (habitatFilter === "All" || f.habitatType === habitatFilter) &&
+        (f.commonName?.toLowerCase().includes(q) || f.scientificName?.toLowerCase().includes(q))
+      )
+    );
+  }, [fish, search, habitatFilter, sortKey, sortDir]);
+
   const filteredIndicators = useMemo(() => {
     const q = search.toLowerCase();
     return sorted(indicators.filter(i => i.kpiCategory?.toLowerCase().includes(q)));
@@ -171,7 +205,7 @@ const DataManagement = () => {
     );
   }, [elements, search, locationTypeFilter, sortKey, sortDir]);
 
-  const activeData = activeTab === "trees" ? filteredTrees : activeTab === "water" ? filteredIndicators : filteredElements;
+  const activeData = activeTab === "trees" ? filteredTrees : activeTab === "fish" ? filteredFish : activeTab === "water" ? filteredIndicators : filteredElements;
   const totalPages = Math.max(1, Math.ceil(activeData.length / pageSize));
   const safePage   = Math.min(page, totalPages);
   const pageData   = activeData.slice((safePage - 1) * pageSize, safePage * pageSize);
@@ -201,6 +235,29 @@ const DataManagement = () => {
       refetch();
     } catch (e: any) { alert(e.message); }
     finally { setSaving(false); }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/pictures", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Image upload failed");
+      const data = await res.json();
+      setEditData({ ...editData, imageFileName: data.fileName });
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setUploading(false);
+    }
   };
 
   // ── Shared styles ────────────────────────────────────────────────────────
@@ -264,7 +321,7 @@ const DataManagement = () => {
       if (safePage > 3) pages.push("…");
       for (let i = Math.max(2, safePage - 1); i <= Math.min(totalPages - 1, safePage + 1); i++) pages.push(i);
       if (safePage < totalPages - 2) pages.push("…");
-      pages.push(totalPages);
+      if (totalPages > 1) pages.push(totalPages);
       return pages;
     };
 
@@ -347,6 +404,96 @@ const DataManagement = () => {
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
                   <button onClick={() => openEdit(t)} style={actionBtn("#3b82f6", dark ? "#1e3a5f" : "#eff6ff")} title="Edit"><Pencil size={14} /></button>
                   <button onClick={() => handleDelete("/api/arboretum/trees", t.speciesID, fetchTrees)} style={actionBtn("#ef4444", dark ? "#450a0a" : "#fef2f2")} title="Delete"><Trash2 size={14} /></button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Pagination />
+    </>
+  );
+
+  // ── Fish table ──────────────────────────────────────────────────────────
+  const FishTable = () => (
+    <>
+      {editTarget && activeTab === "fish" && (
+        <EditModal title="Edit Fish Species" onClose={() => setEditTarget(null)}
+          onSave={() => handleSave("/api/arboretum/fish", editTarget.speciesID, fetchFish)} saving={saving}>
+          <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 16 }}>
+              <Field label="Common Name">
+                <input style={fieldStyle} value={editData.commonName ?? ""} onChange={e => setEditData({ ...editData, commonName: e.target.value })} />
+              </Field>
+              <Field label="Scientific Name">
+                <input style={fieldStyle} value={editData.scientificName ?? ""} onChange={e => setEditData({ ...editData, scientificName: e.target.value })} />
+              </Field>
+              <Field label="Habitat Type">
+                <select style={fieldStyle} value={editData.habitatType ?? ""} onChange={e => setEditData({ ...editData, habitatType: e.target.value })}>
+                  <option>Lake</option><option>Pond</option><option>Riparian</option><option>Unknown</option>
+                </select>
+              </Field>
+            </div>
+            <div style={{ width: 140 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: dark ? "#9ca3af" : "#6b7280", marginBottom: 5, textTransform: "uppercase" }}>Photo</label>
+              <div style={{
+                width: 140, height: 140, borderRadius: 12, border: `2px dashed ${border}`,
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                overflow: "hidden", position: "relative", background: inputBg, cursor: "pointer",
+              }} onClick={() => document.getElementById("edit-fish-photo")?.click()}>
+                {editData.imageFileName ? (
+                  <img src={`/api/pictures/${editData.imageFileName}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (
+                  <div style={{ textAlign: "center", color: textSecondary }}>
+                    <Upload size={24} style={{ marginBottom: 4 }} />
+                    <div style={{ fontSize: 11 }}>Upload</div>
+                  </div>
+                )}
+                {uploading && (
+                  <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div className="spinner" style={{ width: 20, height: 20, border: "2px solid #fff", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+                  </div>
+                )}
+              </div>
+              <input id="edit-fish-photo" type="file" hidden accept="image/*" onChange={handleFileChange} />
+            </div>
+          </div>
+          <Field label="Description">
+            <textarea style={{ ...fieldStyle, minHeight: 80, resize: "vertical" }} value={editData.description ?? ""} onChange={e => setEditData({ ...editData, description: e.target.value })} />
+          </Field>
+        </EditModal>
+      )}
+      <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+        <thead>
+          <tr style={{ borderBottom: `1px solid ${border}`, background: headerBg }}>
+            <th style={{ width: 60, padding: "13px 20px" }}><ImageIcon size={14} color={textSecondary} /></th>
+            <SortTh label="Common Name"    sortField="commonName" />
+            <SortTh label="Scientific Name" sortField="scientificName" />
+            <SortTh label="Habitat"        sortField="habitatType" />
+            <th style={{ padding: "13px 20px", fontSize: 11, fontWeight: 700, color: textSecondary, textTransform: "uppercase", letterSpacing: "0.06em" }}>Description</th>
+            <SortTh label="Actions" right />
+          </tr>
+        </thead>
+        <tbody>
+          {(pageData as FishSpecies[]).map(f => (
+            <tr key={f.speciesID} style={{ borderBottom: `1px solid ${border}`, transition: "background 0.1s" }}
+              onMouseEnter={e => (e.currentTarget.style.background = rowHover)}
+              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              <td style={tdStyle}>
+                <div style={{ width: 40, height: 40, borderRadius: 8, background: inputBg, overflow: "hidden", border: `1px solid ${border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {f.imageFileName ? (
+                    <img src={`/api/pictures/${f.imageFileName}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : <Fish size={20} color={textSecondary} opacity={0.5} />}
+                </div>
+              </td>
+              <td style={tdStyle}><span style={{ fontWeight: 600, color: textPrimary }}>{f.commonName}</span></td>
+              <td style={tdStyle}><em style={{ color: textSecondary, fontSize: 13 }}>{f.scientificName}</em></td>
+              <td style={tdStyle}><HabitatBadge habitat={f.habitatType} dark={dark} /></td>
+              <td style={tdStyle}><span style={{ color: textSecondary, fontSize: 13 }}>{f.description?.slice(0, 55)}{(f.description?.length ?? 0) > 55 ? "…" : ""}</span></td>
+              <td style={{ ...tdStyle, textAlign: "right" }}>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                  <button onClick={() => openEdit(f)} style={actionBtn("#3b82f6", dark ? "#1e3a5f" : "#eff6ff")} title="Edit"><Pencil size={14} /></button>
+                  <button onClick={() => handleDelete("/api/arboretum/fish", f.speciesID, fetchFish)} style={actionBtn("#ef4444", dark ? "#450a0a" : "#fef2f2")} title="Delete"><Trash2 size={14} /></button>
                 </div>
               </td>
             </tr>
@@ -494,10 +641,14 @@ const DataManagement = () => {
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div style={{ padding: "28px 28px 48px", background: dark ? "#111827" : "#f7f8fa", minHeight: "100vh" }}>
+      <style>{`
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .spinner { border: 2px solid #ccc; border-top-color: #3b82f6; border-radius: 50%; width: 16px; height: 16px; animation: spin 0.8s linear infinite; }
+      `}</style>
 
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ fontSize: 28, fontWeight: 800, color: textPrimary, marginBottom: 8 }}>Data Management</h1>
-        <p style={{ color: textSecondary, fontSize: 15 }}>View, edit, and delete tree species, water readings, and monitoring locations.</p>
+        <p style={{ color: textSecondary, fontSize: 15 }}>View, edit, and delete tree species, fish species, water readings, and monitoring locations.</p>
       </div>
 
       {/* Tabs */}
@@ -528,15 +679,15 @@ const DataManagement = () => {
             <Search size={15} color={textSecondary} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
             <input
               type="text"
-              placeholder={activeTab === "trees" ? "Search by name…" : activeTab === "water" ? "Search by location…" : "Search by name…"}
+              placeholder={activeTab === "trees" ? "Search trees…" : activeTab === "fish" ? "Search fish…" : activeTab === "water" ? "Search locations…" : "Search names…"}
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{ width: "100%", padding: "9px 14px 9px 36px", borderRadius: 9, border: `1px solid ${border}`, background: inputBg, color: textPrimary, fontSize: 14, outline: "none", boxSizing: "border-box" }}
             />
           </div>
 
-          {/* Habitat filter (trees only) */}
-          {activeTab === "trees" && (
+          {/* Habitat filter (trees or fish) */}
+          {(activeTab === "trees" || activeTab === "fish") && (
             <select value={habitatFilter} onChange={e => setHabitatFilter(e.target.value)}
               style={{ padding: "9px 12px", borderRadius: 9, border: `1px solid ${border}`, background: inputBg, color: textPrimary, fontSize: 14, outline: "none", cursor: "pointer" }}>
               {HABITATS.map(h => <option key={h} value={h}>{h === "All" ? "All habitats" : h}</option>)}
@@ -554,7 +705,7 @@ const DataManagement = () => {
           )}
 
           <span style={{ marginLeft: "auto", fontSize: 13, color: textSecondary, fontWeight: 500, whiteSpace: "nowrap" }}>
-            {activeData.length} {activeTab === "trees" ? "species" : activeTab === "water" ? "readings" : "locations"}
+            {activeData.length} {activeTab === "trees" ? "species" : activeTab === "fish" ? "species" : activeTab === "water" ? "readings" : "locations"}
           </span>
         </div>
 
@@ -569,6 +720,7 @@ const DataManagement = () => {
         ) : (
           <div style={{ overflowX: "auto" }}>
             {activeTab === "trees"     && <TreesTable />}
+            {activeTab === "fish"      && <FishTable />}
             {activeTab === "water"     && <WaterTable />}
             {activeTab === "locations" && <LocationsTable />}
           </div>
@@ -599,6 +751,8 @@ const HabitatBadge = ({ habitat, dark }: { habitat: string; dark: boolean }) => 
     Forest:   ["#f0fdf4", "#16a34a", "#14532d", "#4ade80"],
     Riparian: ["#eff6ff", "#2563eb", "#1e3a5f", "#60a5fa"],
     Garden:   ["#fdf4ff", "#a21caf", "#3b0764", "#e879f9"],
+    Lake:     ["#fff7ed", "#ea580c", "#431407", "#fb923c"],
+    Pond:     ["#f0f9ff", "#0284c7", "#082f49", "#38bdf8"],
     Unknown:  ["#f3f4f6", "#6b7280", "#374151", "#9ca3af"],
   };
   const [bg, text, dbg, dtext] = map[habitat] ?? map.Unknown;
