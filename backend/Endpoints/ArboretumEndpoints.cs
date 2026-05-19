@@ -29,6 +29,12 @@ public static class ArboretumEndpoints
             return fish is not null ? Results.Ok(fish) : Results.NotFound();
         });
 
+        group.MapDelete("/fish/{id:int}", async (int id, ArboretumService service) =>
+        {
+            var deleted = await service.DeleteFishAsync(id);
+            return deleted ? Results.NoContent() : Results.NotFound();
+        });
+
         // --- Tree Endpoints ---
         group.MapGet("/trees", async (ArboretumService service) =>
             await service.GetAllTreesAsync());
