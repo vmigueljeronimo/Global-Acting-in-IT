@@ -188,11 +188,11 @@ const DataManagement = () => {
 
   const openEdit = (item: any) => { setEditTarget(item); setEditData({ ...item }); };
 
-  const handleSave = async (endpoint: string, id: number, refetch: () => void) => {
+  const handleSave = async (endpoint: string, id: number, refetch: () => void, method: "PUT" | "PATCH" = "PUT") => {
     setSaving(true);
     try {
       const res = await fetch(`${endpoint}/${id}`, {
-        method: "PATCH",
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editData),
       });
@@ -362,7 +362,7 @@ const DataManagement = () => {
     <>
       {editTarget && activeTab === "water" && (
         <EditModal title="Edit Water Reading" onClose={() => setEditTarget(null)}
-          onSave={() => handleSave("/api/monitoring/indicators", editTarget.indicatorID, fetchIndicators)} saving={saving}>
+          onSave={() => handleSave("/api/monitoring/indicators", editTarget.indicatorID, fetchIndicators, "PATCH")} saving={saving}>
           <Field label="Location">
             <input style={fieldStyle} value={editData.kpiCategory ?? ""} onChange={e => setEditData({ ...editData, kpiCategory: e.target.value })} />
           </Field>
