@@ -118,7 +118,7 @@ const arboretumBoundary: [number, number][] = [
   [43.725807,  -79.6018011],
   [43.726036,  -79.6012225],
   [43.7259349, -79.6005706],
-  [43.7258904, -79.6004996],
+  [43.7259904, -79.6004996],
   [43.7256125, -79.5999558],
   [43.7256294, -79.5997885],
   [43.7278356, -79.6005939],
@@ -231,17 +231,17 @@ function ResetViewButton({ positions }: { positions: [number, number][] }) {
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
 const trendData = [
-  { day: "Mon", ph: 7.1, o2: 6.9, temp: 20, turbidity: 8,  waterLevel: 75 },
-  { day: "Tue", ph: 7.3, o2: 6.4, temp: 21, turbidity: 11, waterLevel: 74 },
-  { day: "Wed", ph: 7.8, o2: 5.8, temp: 22, turbidity: 14, waterLevel: 72 },
-  { day: "Thu", ph: 8.1, o2: 5.1, temp: 23, turbidity: 18, waterLevel: 70 },
-  { day: "Fri", ph: 8.4, o2: 4.6, temp: 23, turbidity: 22, waterLevel: 68 },
-  { day: "Sat", ph: 8.6, o2: 4.1, temp: 24, turbidity: 27, waterLevel: 65 },
-  { day: "Sun", ph: 7.2, o2: 6.8, temp: 21, turbidity: 10, waterLevel: 71 },
+  { day: "Mon", ph: 7.1, o2: 6.9, temp: 20, humidity: 62, turbidity: 8,  waterLevel: 75 },
+  { day: "Tue", ph: 7.3, o2: 6.4, temp: 21, humidity: 58, turbidity: 11, waterLevel: 74 },
+  { day: "Wed", ph: 7.8, o2: 5.8, temp: 22, humidity: 65, turbidity: 14, waterLevel: 72 },
+  { day: "Thu", ph: 8.1, o2: 5.1, temp: 23, humidity: 70, turbidity: 18, waterLevel: 70 },
+  { day: "Fri", ph: 8.4, o2: 4.6, temp: 23, humidity: 72, turbidity: 22, waterLevel: 68 },
+  { day: "Sat", ph: 8.6, o2: 4.1, temp: 24, humidity: 68, turbidity: 27, waterLevel: 65 },
+  { day: "Sun", ph: 7.2, o2: 6.8, temp: 21, humidity: 60, turbidity: 10, waterLevel: 71 },
 ];
 
 function TrendChart({ dark }: { dark: boolean }) {
-  const [selected, setSelected] = React.useState<"ph" | "o2" | "temp" | "turbidity" | "waterLevel">("ph");
+  const [selected, setSelected] = React.useState<"ph" | "o2" | "temp" | "humidity" | "turbidity" | "waterLevel">("ph");
   const gridColor = dark ? "#374151" : "#f0f0f0";
   const axisColor = dark ? "#6b7280" : "#9ca3af";
   const cardBg    = dark ? "#1f2937" : "#fff";
@@ -251,6 +251,7 @@ function TrendChart({ dark }: { dark: boolean }) {
     { key: "ph",         label: "pH",            color: "#3b82f6", unit: "",     domain: [6, 9]   as [number,number] },
     { key: "o2",         label: "Dissolved O₂",  color: "#22c55e", unit: " mg/L",domain: [0, 10]  as [number,number] },
     { key: "temp",       label: "Temperature",   color: "#f97316", unit: "°C",   domain: [15, 30] as [number,number] },
+    { key: "humidity",   label: "Humidity",      color: "#ec4899", unit: "%",    domain: [0, 100] as [number,number] },
     { key: "turbidity",  label: "Turbidity",     color: "#a855f7", unit: " NTU", domain: [0, 35]  as [number,number] },
     { key: "waterLevel", label: "Water Level",   color: "#0ea5e9", unit: " cm",  domain: [40, 100] as [number,number] },
   ] as const;
@@ -370,7 +371,7 @@ const Water: React.FC = () => {
   const textSecondary = dark ? "#9ca3af" : "#6b7280";
 
   const [showHeatmap, setShowHeatmap] = useState(false);
-  const [sortCol, setSortCol] = useState<'name' | 'ph' | 'oxygen' | 'temp' | 'turbidity' | 'waterLevel' | null>(null);
+  const [sortCol, setSortCol] = useState<'name' | 'ph' | 'oxygen' | 'temp' | 'humidity' | 'turbidity' | 'waterLevel' | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedPresetId, setSelectedPresetId] = useState('classic');
   const [editableColors, setEditableColors] = useState<Record<string, { low: string; mid: string; high: string }>>({
@@ -387,10 +388,12 @@ const Water: React.FC = () => {
 
   // Maps sensorType → which indicator field to read + display label + unit
   const SENSOR_MAP: Record<string, { getValue: (ind: any) => number; label: string; unit: string }> = {
-    pH:             { getValue: ind => ind.phValue,          label: 'pH',            unit: '' },
-    Temperature:    { getValue: ind => ind.temperatureValue, label: 'Temperature',   unit: '°C' },
-    DissolvedOxygen:{ getValue: ind => ind.airQualityValue,  label: 'Dissolved O₂', unit: ' mg/L' },
-    Turbidity:      { getValue: ind => ind.turbidityValue,   label: 'Turbidity',     unit: ' NTU' },
+    pH:               { getValue: ind => ind.phValue,               label: 'pH',           unit: '' },
+    AirTemperature:   { getValue: ind => ind.airTemperatureValue,   label: 'Air Temp',     unit: '°C' },
+    WaterTemperature: { getValue: ind => ind.waterTemperatureValue, label: 'Water Temp',   unit: '°C' },
+    Humidity:         { getValue: ind => ind.humidityValue,         label: 'Humidity',     unit: '%' },
+    DissolvedOxygen:  { getValue: ind => ind.airQualityValue,       label: 'Dissolved O₂', unit: ' mg/L' },
+    Turbidity:        { getValue: ind => ind.turbidityValue,         label: 'Turbidity',    unit: ' NTU' },
   };
 
   const generatedAlerts = useMemo(() => {
@@ -428,7 +431,11 @@ const Water: React.FC = () => {
       if (p.oxygen !== null && p.oxygen < 5)
         out.push({ message: `${p.name} — Dissolved O₂ too low (${p.oxygen} mg/L, min: 5 mg/L)`, colorCode: '#ef4444' });
       if (p.temp !== null && p.temp > 25)
-        out.push({ message: `${p.name} — Temperature too high (${p.temp}°C, max: 25°C)`, colorCode: '#f97316' });
+        out.push({ message: `${p.name} — Water temperature too high (${p.temp}°C, max: 25°C)`, colorCode: '#f97316' });
+      if (p.airTemp !== null && p.airTemp > 35)
+        out.push({ message: `${p.name} — Air temperature too high (${p.airTemp}°C, max: 35°C)`, colorCode: '#f97316' });
+      if (p.humidity !== null && (p.humidity < 30 || p.humidity > 80))
+        out.push({ message: `${p.name} — Humidity out of range (${p.humidity}%, normal: 30–80%)`, colorCode: '#f97316' });
       if (p.turbidity !== null && p.turbidity > 25)
         out.push({ message: `${p.name} — Turbidity too high (${p.turbidity} NTU, max: 25 NTU)`, colorCode: '#f97316' });
       if (p.waterLevel !== null && p.waterLevel < 50)
@@ -699,6 +706,16 @@ const Water: React.FC = () => {
         />
         <MetricCard
           dark={dark}
+          label="Avg Humidity"
+          value={stats?.avgHumidity != null ? `${stats.avgHumidity.toFixed(1)}%` : '—'}
+          sub={stats?.avgHumidity != null
+            ? (stats.avgHumidity >= 30 && stats.avgHumidity <= 80 ? 'Normal (30 – 80%)' : 'Out of normal range')
+            : 'No data'}
+          warn={stats?.avgHumidity != null && (stats.avgHumidity < 30 || stats.avgHumidity > 80)}
+          icon={<Activity size={22} color="#ec4899" />}
+        />
+        <MetricCard
+          dark={dark}
           label="Avg Turbidity"
           value={stats?.avgTurbidity != null ? `${stats.avgTurbidity.toFixed(1)} NTU` : '—'}
           sub={stats?.avgTurbidity != null
@@ -744,7 +761,7 @@ const Water: React.FC = () => {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
             <thead>
               <tr style={{ background: dark ? "#374151" : "#f9fafb" }}>
-                {([["Location","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Turbidity","turbidity"],["Water Level","waterLevel"]] as [string, typeof sortCol][]).map(([label, col]) => (
+                {([["Location","name"],["pH","ph"],["Oxygen","oxygen"],["Temperature","temp"],["Humidity","humidity"],["Turbidity","turbidity"],["Water Level","waterLevel"]] as [string, typeof sortCol][]).map(([label, col]) => (
                   <th key={label} onClick={() => handleSort(col)} style={{
                     padding: "10px 16px", textAlign: "left", fontWeight: 600, fontSize: 12,
                     color: sortCol === col ? (dark ? "#f9fafb" : "#374151") : "#6b7280", cursor: "pointer", userSelect: "none", whiteSpace: "nowrap"
@@ -803,6 +820,7 @@ const Water: React.FC = () => {
                       ) : <span style={{ color: textSecondary }}>—</span>}
                     </td>
                     <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp !== null ? `${pond.temp}°C` : '—'}</td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.humidity !== null ? `${pond.humidity.toFixed(1)}%` : '—'}</td>
                     <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity !== null ? `${pond.turbidity} NTU` : '—'}</td>
                     <td style={{ padding: "11px 16px" }}>
                       {pond.waterLevel !== null ? (() => {
