@@ -27,9 +27,11 @@ interface Indicator {
   indicatorID: number;
   kpiCategory: string;
   phValue: number;
-  temperatureValue: number;
+  airTemperatureValue: number;
+  waterTemperatureValue: number;
   airQualityValue: number;
   turbidityValue: number;
+  humidityValue: number;
   timestamp: string;
 }
 
@@ -517,14 +519,20 @@ const DataManagement = () => {
             <Field label="pH">
               <input type="number" step="0.1" style={fieldStyle} value={editData.phValue ?? ""} onChange={e => setEditData({ ...editData, phValue: parseFloat(e.target.value) })} />
             </Field>
-            <Field label="Temperature (°C)">
-              <input type="number" step="0.1" style={fieldStyle} value={editData.temperatureValue ?? ""} onChange={e => setEditData({ ...editData, temperatureValue: parseFloat(e.target.value) })} />
+            <Field label="Air Temp (°C)">
+              <input type="number" step="0.1" style={fieldStyle} value={editData.airTemperatureValue ?? ""} onChange={e => setEditData({ ...editData, airTemperatureValue: parseFloat(e.target.value) })} />
+            </Field>
+            <Field label="Water Temp (°C)">
+              <input type="number" step="0.1" style={fieldStyle} value={editData.waterTemperatureValue ?? ""} onChange={e => setEditData({ ...editData, waterTemperatureValue: parseFloat(e.target.value) })} />
             </Field>
             <Field label="Dissolved O₂ (mg/L)">
               <input type="number" step="0.1" style={fieldStyle} value={editData.airQualityValue ?? ""} onChange={e => setEditData({ ...editData, airQualityValue: parseFloat(e.target.value) })} />
             </Field>
             <Field label="Turbidity (NTU)">
               <input type="number" step="0.1" style={fieldStyle} value={editData.turbidityValue ?? ""} onChange={e => setEditData({ ...editData, turbidityValue: parseFloat(e.target.value) })} />
+            </Field>
+            <Field label="Humidity (%)">
+              <input type="number" step="0.1" style={fieldStyle} value={editData.humidityValue ?? ""} onChange={e => setEditData({ ...editData, humidityValue: parseFloat(e.target.value) })} />
             </Field>
           </div>
           <Field label="Timestamp">
@@ -537,9 +545,11 @@ const DataManagement = () => {
           <tr style={{ borderBottom: `1px solid ${border}`, background: headerBg }}>
             <SortTh label="Location"    sortField="kpiCategory" />
             <SortTh label="pH"          sortField="phValue" />
-            <SortTh label="Temp (°C)"   sortField="temperatureValue" />
+            <SortTh label="Air Temp"    sortField="airTemperatureValue" />
+            <SortTh label="Water Temp"  sortField="waterTemperatureValue" />
             <SortTh label="O₂ (mg/L)"   sortField="airQualityValue" />
             <SortTh label="Turbidity"   sortField="turbidityValue" />
+            <SortTh label="Humidity"    sortField="humidityValue" />
             <SortTh label="Timestamp"   sortField="timestamp" />
             <SortTh label="Actions" right />
           </tr>
@@ -551,9 +561,11 @@ const DataManagement = () => {
               onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
               <td style={tdStyle}><span style={{ fontWeight: 600, color: textPrimary }}>{ind.kpiCategory}</span></td>
               <td style={tdStyle}><PhBadge val={ind.phValue} dark={dark} /></td>
-              <td style={tdStyle}><span style={{ color: textSecondary }}>{ind.temperatureValue > 0 ? `${ind.temperatureValue.toFixed(1)}` : "—"}</span></td>
+              <td style={tdStyle}><span style={{ color: textSecondary }}>{ind.airTemperatureValue > 0 ? `${ind.airTemperatureValue.toFixed(1)}` : "—"}</span></td>
+              <td style={tdStyle}><span style={{ color: textSecondary }}>{ind.waterTemperatureValue > 0 ? `${ind.waterTemperatureValue.toFixed(1)}` : "—"}</span></td>
               <td style={tdStyle}><O2Badge val={ind.airQualityValue} dark={dark} /></td>
               <td style={tdStyle}><span style={{ color: textSecondary }}>{ind.turbidityValue > 0 ? `${ind.turbidityValue.toFixed(1)}` : "—"}</span></td>
+              <td style={tdStyle}><span style={{ color: textSecondary }}>{ind.humidityValue > 0 ? `${ind.humidityValue.toFixed(1)}%` : "—"}</span></td>
               <td style={tdStyle}><span style={{ color: textSecondary, fontSize: 12 }}>{ind.timestamp ? new Date(ind.timestamp).toLocaleString() : "—"}</span></td>
               <td style={{ ...tdStyle, textAlign: "right" }}>
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>

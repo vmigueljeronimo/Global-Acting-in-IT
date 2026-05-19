@@ -76,14 +76,16 @@ export async function generateReport() {
   let y = 28;
 
   // ── 1. Summary strip ──────────────────────────────────────────────────────
+  const fieldKey: Record<string, string> = {
+    pH: 'phValue', AirTemperature: 'airTemperatureValue',
+    WaterTemperature: 'waterTemperatureValue', Humidity: 'humidityValue',
+    DissolvedOxygen: 'airQualityValue', Turbidity: 'turbidityValue',
+  };
+
   const triggeredAlerts = alerts.filter((a: any) => {
     const ind = a.analyticsIndicator;
     if (!ind || !a.sensorType) return false;
-    const fieldMap: Record<string, string> = {
-      pH: 'phValue', Temperature: 'temperatureValue',
-      DissolvedOxygen: 'airQualityValue', Turbidity: 'humidityValue',
-    };
-    const val = ind[fieldMap[a.sensorType]];
+    const val = ind[fieldKey[a.sensorType]];
     return val > 0 && (val < a.minValue || val > a.maxValue);
   });
 
@@ -199,22 +201,24 @@ export async function generateReport() {
 
     autoTable(doc, {
       startY: y,
-      head: [['Location / Group', 'pH', 'Temp (°C)', 'Dissolved O₂ (mg/L)', 'Turbidity (NTU)', 'Recorded']],
+      head: [['Location', 'pH', 'Air T', 'Water T', 'O₂', 'Humid', 'Turb', 'Recorded']],
       body: indicators.map((ind: any) => [
         ind.kpiCategory || '—',
         ind.phValue > 0 ? ind.phValue.toFixed(1) : '—',
-        ind.temperatureValue > 0 ? ind.temperatureValue.toFixed(1) : '—',
+        ind.airTemperatureValue > 0 ? ind.airTemperatureValue.toFixed(1) : '—',
+        ind.waterTemperatureValue > 0 ? ind.waterTemperatureValue.toFixed(1) : '—',
         ind.airQualityValue > 0 ? ind.airQualityValue.toFixed(1) : '—',
-        ind.humidityValue > 0 ? ind.humidityValue.toFixed(1) : '—',
+        ind.humidityValue > 0 ? ind.humidityValue.toFixed(0) + '%' : '—',
+        ind.turbidityValue > 0 ? ind.turbidityValue.toFixed(1) : '—',
         ind.timestamp ? new Date(ind.timestamp).toLocaleDateString('en-CA') : '—',
       ]),
-      headStyles: { fillColor: [14, 165, 233] as RGB, textColor: 255, fontStyle: 'bold', fontSize: 9 },
-      bodyStyles: { fontSize: 8 },
+      headStyles: { fillColor: [14, 165, 233] as RGB, textColor: 255, fontStyle: 'bold', fontSize: 7.5 },
+      bodyStyles: { fontSize: 7 },
       columnStyles: {
-        0: { fontStyle: 'bold', cellWidth: 52 },
-        1: { cellWidth: 18 }, 2: { cellWidth: 22 },
-        3: { cellWidth: 38 }, 4: { cellWidth: 30 },
-        5: { cellWidth: 'auto' },
+        0: { fontStyle: 'bold', cellWidth: 40 },
+        1: { cellWidth: 12 }, 2: { cellWidth: 12 }, 3: { cellWidth: 12 },
+        4: { cellWidth: 12 }, 5: { cellWidth: 14 }, 6: { cellWidth: 14 },
+        7: { cellWidth: 'auto' },
       },
       didDrawCell: (data: any) => {
         if (data.section !== 'body') return;
@@ -222,11 +226,11 @@ export async function generateReport() {
         if (isNaN(val) || data.cell.text[0] === '—') return;
         let warn = false;
         if (data.column.index === 1) warn = val < phRange.min || val > phRange.max;
-        if (data.column.index === 2) warn = val < tempRange.min || val > tempRange.max;
-        if (data.column.index === 3) warn = val < doRange.min;
+        if (data.column.index === 3) warn = val < tempRange.min || val > tempRange.max;
+        if (data.column.index === 4) warn = val < doRange.min;
         if (warn) {
           doc.setTextColor(...DANGER);
-          doc.setFontSize(8);
+          doc.setFontSize(7.5);
           doc.setFont('helvetica', 'bold');
           doc.text(data.cell.text[0], data.cell.x + data.cell.width / 2, data.cell.y + data.cell.height / 2 + 1, { align: 'center' });
           doc.setTextColor(0, 0, 0);
@@ -254,12 +258,9 @@ export async function generateReport() {
     y += 16;
   } else {
     const fieldLabel: Record<string, string> = {
-      pH: 'pH', Temperature: 'Temperature (°C)',
+      pH: 'pH', AirTemperature: 'Air Temp',
+      WaterTemperature: 'Water Temp', Humidity: 'Humidity (%)',
       DissolvedOxygen: 'Dissolved O₂ (mg/L)', Turbidity: 'Turbidity (NTU)',
-    };
-    const fieldKey: Record<string, string> = {
-      pH: 'phValue', Temperature: 'temperatureValue',
-      DissolvedOxygen: 'airQualityValue', Turbidity: 'humidityValue',
     };
 
     autoTable(doc, {

@@ -32,8 +32,10 @@ interface WaterForm {
   location: string;
   ph: string;
   dissolvedOxygen: string;
-  temperature: string;
+  airTemperature: string;
+  waterTemperature: string;
   turbidity: string;
+  humidity: string;
   notes: string;
 }
 
@@ -58,7 +60,7 @@ interface FishForm {
 
 const initialWater: WaterForm = {
   date: "", time: "", location: "",
-  ph: "", dissolvedOxygen: "", temperature: "", turbidity: "", notes: "",
+  ph: "", dissolvedOxygen: "", airTemperature: "", waterTemperature: "", turbidity: "", humidity: "", notes: "",
 };
 
 const initialTree: TreeForm = {
@@ -147,7 +149,7 @@ const AddData: React.FC = () => {
           setSubmitError('Please select a location.');
           return;
         }
-        if (!waterForm.ph && !waterForm.temperature && !waterForm.dissolvedOxygen && !waterForm.turbidity) {
+        if (!waterForm.ph && !waterForm.airTemperature && !waterForm.waterTemperature && !waterForm.dissolvedOxygen && !waterForm.turbidity) {
           setSubmitError('Enter at least one water quality measurement.');
           return;
         }
@@ -159,10 +161,11 @@ const AddData: React.FC = () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            phValue:          parseFloat(waterForm.ph)              || 0,
-            temperatureValue: parseFloat(waterForm.temperature)     || 0,
-            airQualityValue:  parseFloat(waterForm.dissolvedOxygen) || 0,
-            humidityValue:    parseFloat(waterForm.turbidity)       || 0,
+            phValue:               parseFloat(waterForm.ph)               || 0,
+            airTemperatureValue:   parseFloat(waterForm.airTemperature)   || 0,
+            waterTemperatureValue: parseFloat(waterForm.waterTemperature) || 0,
+            airQualityValue:       parseFloat(waterForm.dissolvedOxygen)  || 0,
+            humidityValue:         parseFloat(waterForm.turbidity)        || 0,
             moistureValue:    0,
             lightValue:       0,
             kpiCategory:      waterForm.location || 'Water Quality Log',
@@ -371,12 +374,20 @@ const AddData: React.FC = () => {
                 <input name="dissolvedOxygen" type="number" step="0.1" min="0" value={waterForm.dissolvedOxygen} onChange={handleWaterChange} placeholder="e.g., 8.5" style={inputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Temperature (°C) <Tooltip text="Ideal: 15–25°C" /></label>
-                <input name="temperature" type="number" step="0.1" value={waterForm.temperature} onChange={handleWaterChange} placeholder="e.g., 22.5" style={inputStyle} />
+                <label style={labelStyle}>Air Temp (°C)</label>
+                <input name="airTemperature" type="number" step="0.1" value={waterForm.airTemperature} onChange={handleWaterChange} placeholder="e.g., 25.0" style={inputStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Water Temp (°C)</label>
+                <input name="waterTemperature" type="number" step="0.1" value={waterForm.waterTemperature} onChange={handleWaterChange} placeholder="e.g., 22.5" style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Turbidity (NTU) <Tooltip text="Acceptable: <25 NTU" /></label>
                 <input name="turbidity" type="number" step="0.1" min="0" value={waterForm.turbidity} onChange={handleWaterChange} placeholder="e.g., 12.0" style={inputStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Humidity (%)</label>
+                <input name="humidity" type="number" step="0.1" min="0" max="100" value={waterForm.humidity} onChange={handleWaterChange} placeholder="e.g., 65.0" style={inputStyle} />
               </div>
             </div>
 
