@@ -70,7 +70,7 @@ export function useWaterData(): UseWaterDataReturn {
                 oxygen:     matched && matched.airQualityValue > 0       ? matched.airQualityValue       : null,
                 temp:       matched && matched.waterTemperatureValue > 0 ? matched.waterTemperatureValue : null,
                 airTemp:    matched && matched.airTemperatureValue > 0   ? matched.airTemperatureValue   : null,
-                turbidity:  matched && matched.turbidityValue > 0        ? matched.turbidityValue        : null,
+                turbidity:  matched && Number.isFinite(Number(matched.turbidityValue)) ? Number(matched.turbidityValue) : null,
                 humidity:   matched && matched.humidityValue > 0         ? matched.humidityValue         : null,
                 waterLevel: matched && matched.waterLevelValue > 0       ? matched.waterLevelValue       : null,
               };
