@@ -27,7 +27,7 @@ A RESTful Web API built with **ASP.NET Core 9.0** that powers a smart arboretum 
 This backend serves as the brain of an arboretum (botanical garden / nature park) digital platform. It does four main things:
 
 1. **Nature catalog** — stores and serves data about tree species, fish species, and physical landscape elements (ponds, trails, garden zones) with GPS coordinates and QR codes.
-2. **IoT Monitoring** — receives readings from hardware sensors installed around the park (temperature, moisture, air quality, pH, light, humidity) and stores them as time-series data. Supports configurable alert thresholds.
+2. **IoT Monitoring** — receives readings from hardware sensors installed around the park (temperature, moisture, air quality, pH, light, humidity) and stores them as **time-series data**. Supports configurable alert thresholds.
 3. **Visitor Engagement** — logs visitor interactions (e.g., scanning a QR code at a landscape element) including device type and timestamp.
 4. **User Management** — handles account registration and login with securely hashed passwords.
 
@@ -68,6 +68,7 @@ The API is consumed by a frontend dashboard and by IoT devices posting sensor da
 
 **Key architectural decisions:**
 
+- **Time-Series Logging** — sensor readings are treated as immutable events. Every POST creates a new entry, building a full historical record for analytics.
 - **Minimal APIs** — routes are registered as lightweight extension methods, not traditional MVC controllers. This keeps the code concise.
 - **Service layer** — all business logic lives in service classes, keeping routes thin and testable.
 - **Two separate databases** — user data is isolated in its own `contactdb` database for a clean security boundary, keeping authentication data separate from arboretum data.
@@ -106,11 +107,13 @@ backend/
 │   └── UserData.cs
 │
 ├── DTOs/                      # API request/response data shapes
+│   ├── IndicatorUpdateRequest.cs
 │   └── UserRegistrationRequest.cs
 │
 ├── tests/                     # xUnit test suite
 │   └── Arboretum.Backend.Tests/
 │       ├── BasicTests.cs
+│       ├── MonitoringServiceTests.cs
 │       └── UserServiceTests.cs
 │
 ├── DataSeeder.cs              # Seeds mock data on first startup (dev convenience)
@@ -160,11 +163,11 @@ backend/
 
 **IotSensor** — a hardware sensor installed at a landscape element
 - Fields: `SensorID`, `SensorName`, `SensorType`, `Status`
-- Belongs to one `LandscapeElement`, linked to an `AnalyticsIndicator`
+- Belongs to one `LandscapeElement`, linked to an `AnalyticsIndicator` (the latest one)
 
-**AnalyticsIndicator** — a single snapshot of sensor readings at a point in time
-- Fields: `IndicatorID`, `AirTemperatureValue`, `WaterTemperatureValue`, `MoistureValue`, `AirQualityValue`, `PHValue`, `LightValue`, `HumidityValue`, `WaterLevelValue`, `Timestamp`, `KPICategory`
-- A new record is created each time a sensor posts readings
+**AnalyticsIndicator** — a single record of sensor readings at a point in time (Log entry)
+- Fields: `IndicatorID`, `ElementID`, `AirTemperatureValue`, `WaterTemperatureValue`, `MoistureValue`, `AirQualityValue`, `PHValue`, `LightValue`, `HumidityValue`, `WaterLevelValue`, `Timestamp`, `KPICategory`
+- A new record is created each time a sensor station posts readings, enabling historical analysis.
 
 **Alert** — a threshold rule for triggering warnings on sensor data
 - Fields: `AlertID`, `MinValue`, `MaxValue`, `WarningMessage`, `ColorCode`
@@ -198,6 +201,7 @@ Interactive documentation (Swagger UI) is available at `/swagger`.
 | GET | `/fish/{id}` | Get a fish species by ID |
 | POST | `/fish` | Create a new fish species |
 | PUT | `/fish/{id}` | Update an existing fish species |
+| DELETE | `/fish/{id}` | Remove a fish species |
 | GET | `/trees` | List all tree species |
 | GET | `/trees/{id}` | Get a tree species by ID |
 | POST | `/trees` | Create a new tree species |
@@ -213,10 +217,11 @@ Interactive documentation (Swagger UI) is available at `/swagger`.
 | GET | `/sensors/{id}` | Get a sensor by ID |
 | POST | `/sensors` | Register a new sensor |
 | GET | `/sensors/{sensorId}/readings` | Get the last 50 readings for a sensor |
-| GET | `/indicators` | List all sensor reading snapshots (newest first) |
+| GET | `/indicators` | List all sensor reading snapshots (supports `?days=X` filter) |
+| GET | `/indicators/element/{elementId}` | Get historical readings for a specific location (supports `?days=X` filter) |
 | GET | `/indicators/{id}` | Get a specific indicator snapshot by ID |
-| POST | `/indicators` | Post a new sensor reading (timestamp auto-set) |
-| PATCH | `/indicators/{id}` | Update specific values (Temperature, pH, etc.) in a snapshot |
+| POST | `/indicators` | Post a new sensor reading station batch (timestamp auto-set) |
+| PATCH | `/indicators/{id}` | Update specific values in a snapshot |
 | GET | `/alerts` | List all alerts |
 | POST | `/alerts` | Create a new alert threshold |
 
@@ -248,21 +253,19 @@ Interactive documentation (Swagger UI) is available at `/swagger`.
 ## Services
 
 ### ArboretumService
-Handles all CRUD operations for trees, fish, and landscape elements by talking directly to `ArboretumDbContext`. Acts as the sole gatekeeper between the routes and the database for arboretum data.
+Handles all CRUD operations for trees, fish, and landscape elements by talking directly to `ArboretumDbContext`.
 
 ### MonitoringService
-Manages IoT sensors, records analytics readings, and manages alert configurations. When recording a new reading (`RecordReadingAsync`), the timestamp is set automatically by the service so that callers don't need to supply one. `GetSensorReadingsAsync` returns only the last 50 readings for a given sensor to keep payloads manageable.
+Manages IoT sensors, records analytics readings, and manages alert configurations. 
+- **Time-Series Logic:** `RecordReadingAsync` creates a new `AnalyticsIndicator` record for every station transmission.
+- **Hybrid Sync:** Automatically updates the status and latest reading ID for all physical `IotSensors` located at the station's `ElementID`.
+- **Filtered History:** `GetIndicatorsByElementIdAsync` allows retrieving historical trends for specific ponds or zones with optional day-based filtering.
 
 ### EngagementService
-Logs visitor interaction events (auto-assigning a timestamp) and retrieves the full interaction history. Simple by design — the main value is the time-series of when and where visitors engage.
+Logs visitor interaction events (auto-assigning a timestamp) and retrieves the full interaction history.
 
 ### UserService
-Handles registration, login, and management logic:
-- Validates that the email contains `@` and `.`
-- Normalises email to lowercase before saving or comparing (prevents `User@example.com` vs `user@example.com` duplicates)
-- Hashes passwords with BCrypt before saving — the raw password is never stored
-- **Activation Check:** Login returns `null` if the user account is not activated (`IsActivated = false`)
-- **Management:** Supports listing all users and updating `Role` and `IsActivated` status for administrative purposes
+Handles registration, login, and management logic (BCrypt hashing, email normalization, activation checks).
 
 ---
 
@@ -270,25 +273,7 @@ Handles registration, login, and management logic:
 
 The project uses **email + password** authentication with BCrypt hashing. There are no JWT tokens or session cookies — the API is stateless and the consuming frontend manages session state.
 
-**Registration request body:**
-```json
-{
-  "name": "Jane Smith",
-  "email": "jane@example.com",
-  "password": "secret123",
-  "phone": "+31612345678"
-}
-```
-
-**Login request body:**
-```json
-{
-  "email": "jane@example.com",
-  "password": "secret123"
-}
-```
-
-On successful login the user object is returned, including their `Role` and `IsActivated` status. On failure, `401 Unauthorized` is returned (also returned if the account is not yet activated).
+On successful login the user object is returned, including their `Role` and `IsActivated` status. On failure, `401 Unauthorized` is returned.
 
 ---
 
@@ -298,24 +283,14 @@ Two separate PostgreSQL databases are used, connected via two different EF Core 
 
 | Database | Context class | What it stores |
 |---|---|---|
-| `arboretumdb` | `ArboretumDbContext` | Trees, fish, landscape elements, IoT sensors, sensor readings, alerts, visitor interactions |
+| `arboretumdb` | `ArboretumDbContext` | Nature assets, IoT time-series logs, alerts, visitor data |
 | `contactdb` | `UserDbContext` | User accounts only |
 
 Both databases are created automatically on first startup using EF Core's `EnsureCreated()`. 
 
 **Seeding:**
-- If `arboretumdb` is empty, `DataSeeder.cs` populates it with sample nature and IoT data.
-- If `contactdb` is empty, a default **Admin User** is created:
-    - **Email:** `admin@arboretum.com`
-    - **Password:** `Admin123!`
-    - **Role:** `Admin` (Activated)
-
-**Default connection strings (local dev):**
-```
-Host=localhost; Port=5432; Username=postgres; Password=postgres
-```
-
-When running via Docker Compose the connection strings are overridden through environment variables to point at the containerised database service.
+- `DataSeeder.cs` populates `arboretumdb` with sample locations (Ponds, Groves) and initial IoT logs if empty.
+- A default **Admin User** is created in `contactdb` if empty (`admin@arboretum.com` / `Admin123!`).
 
 ---
 
@@ -326,42 +301,22 @@ When running via Docker Compose the connection strings are overridden through en
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) to be installed and running.
 
 ```bash
-# Clone the repo and navigate to the backend folder
-cd backend
-
 # Start both the API and the database together
-docker compose up -d
+docker compose up --build -d
 
-# API is now available at:
-http://localhost:80
-
-# Swagger UI (interactive API docs):
-http://localhost:80/swagger
+# API is now available at: http://localhost:80
+# Swagger UI: http://localhost:80/swagger
 ```
 
-```bash
-# Stop and remove containers
-docker compose down
-```
+**Persistence:** The database data is stored in the local `./postgres-data` folder mapped to `/var/lib/postgresql/data` in the container.
 
 ### Option 2 — Local development (without Docker)
 
-Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download) and a running PostgreSQL instance on port 5432.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a running PostgreSQL instance on port 5432.
 
 ```bash
-# Make sure PostgreSQL is running with:
-#   username = postgres
-#   password = postgres
-#   port     = 5432
-
-# Run the API
 dotnet run
-
-# API: http://localhost:5000
-# Swagger: http://localhost:5000/swagger
 ```
-
-You can change the connection strings in `appsettings.Development.json` to match your local PostgreSQL setup.
 
 ---
 
@@ -372,65 +327,36 @@ Tests use an **in-memory database** so no real PostgreSQL instance is needed.
 ```bash
 # From the backend root directory
 dotnet test
-
-# With detailed output
-dotnet test --logger "console;verbosity=detailed"
 ```
 
 **What is tested:**
 
 | File | Tests |
 |---|---|
-| `BasicTests.cs` | 1 sanity check — confirms the test runner works |
-| `UserServiceTests.cs` | 9 tests covering: password is hashed on registration, default "User" role assigned, default inactive status, invalid email rejection, duplicate email rejection, successful login for activated users, login failure for inactive users, wrong password returns null, user update (role/activation) |
-| `MonitoringServiceTests.cs` | 2 tests covering: partial update of indicator values (Temperature, pH), handling of non-existent IDs |
+| `BasicTests.cs` | Sanity check confirms test runner is functional. |
+| `UserServiceTests.cs` | covers hashing, roles, invalid email rejection, activation logic. |
+| `MonitoringServiceTests.cs` | covers multi-value updates (Temp, pH, etc.) and history retrieval. |
 
 ---
 
 ## CI/CD Pipeline
 
-The project uses a **GitLab CI** pipeline (`.gitlab-ci.yml`) with four sequential stages:
+The project uses a **GitLab CI** pipeline (`.gitlab-ci.yml`) with four sequential stages: `lint`, `test`, `build`, and `deploy`.
 
-```
-lint  →  test  →  build  →  deploy
-```
-
-| Stage | Job | What it does |
-|---|---|---|
-| **lint** | `lint_code` | Runs `dotnet format --verify-no-changes` — fails the pipeline if any file is not properly formatted |
-| **test** | `run_unit_tests` | Runs `dotnet test` to execute the full xUnit suite |
-| **build** | `build_api` | Builds a Docker image and pushes it to the private GitLab Container Registry |
-| **deploy** | `deploy_infrastructure` | Copies the compose files to the production servers via `scp` and restarts containers via `ssh` |
-
-**Tagging strategy:**
-- Branches other than `main` are tagged with the branch slug (e.g., `feature-sensors`)
-- The `main` branch is additionally tagged as `latest`
-- Only `main` triggers the deploy stage
-
-**Production servers:**
-- API server: `172.16.20.20` — runs `docker-compose.api.yml`
-- Database server: `172.16.20.30` — runs `docker-compose.db.yml`
+Production servers:
+- API server: `172.16.20.20`
+- Database server: `172.16.20.30`
 
 ---
 
 ## Docker
 
-The `Dockerfile` uses a **multi-stage build** to keep the final image small:
-
-1. **Build stage** — uses the full .NET SDK image to restore packages and compile the project
-2. **Runtime stage** — copies only the compiled output into a lightweight ASP.NET runtime image
-
-```
-Exposed port: 80
-Entry point:  dotnet Arboretum.Backend.dll
-```
+The `Dockerfile` uses a **multi-stage build** to keep the final image small.
 
 Three Docker Compose files are provided:
 
 | File | Purpose |
 |---|---|
 | `docker-compose.yml` | Local development — API and DB on the same machine |
-| `docker-compose.api.yml` | Production — API container only (expects external DB) |
+| `docker-compose.api.yml` | Production — API container only |
 | `docker-compose.db.yml` | Production — PostgreSQL container only |
-
-The split between `api` and `db` compose files allows them to be deployed and managed independently on separate servers, which is exactly what the CI/CD deploy stage does.

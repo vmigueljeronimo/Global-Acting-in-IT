@@ -68,9 +68,9 @@ public static class DataSeeder
             var indicators = new List<AnalyticsIndicator>
             {
                 // 3 Main Indicator Groups with 6 distinct sensor values each
-                new AnalyticsIndicator { AirTemperatureValue = 22.5f, WaterTemperatureValue = 21.0f, TurbidityValue = 5.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, WaterLevelValue = 1.2f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
-                new AnalyticsIndicator { AirTemperatureValue = 18.0f, WaterTemperatureValue = 15.5f, TurbidityValue = 10.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, WaterLevelValue = 0.8f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
-                new AnalyticsIndicator { AirTemperatureValue = 20.0f, WaterTemperatureValue = 19.5f, TurbidityValue = 15.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, WaterLevelValue = 1.5f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
+                new AnalyticsIndicator { LandscapeElement = elements[0], AirTemperatureValue = 22.5f, WaterTemperatureValue = 21.0f, TurbidityValue = 5.0f, AirQualityValue = 98.0f, PHValue = 7.2f, LightValue = 300.0f, HumidityValue = 60.5f, WaterLevelValue = 1.2f, Timestamp = DateTime.UtcNow, KPICategory = "Koi Pond Overall Health" },
+                new AnalyticsIndicator { LandscapeElement = elements[1], AirTemperatureValue = 18.0f, WaterTemperatureValue = 15.5f, TurbidityValue = 10.0f, AirQualityValue = 95.0f, PHValue = 6.5f, LightValue = 250.0f, HumidityValue = 55.0f, WaterLevelValue = 0.8f, Timestamp = DateTime.UtcNow, KPICategory = "Grove Vitality Score" },
+                new AnalyticsIndicator { LandscapeElement = elements[3], AirTemperatureValue = 20.0f, WaterTemperatureValue = 19.5f, TurbidityValue = 15.0f, AirQualityValue = 90.0f, PHValue = 7.0f, LightValue = 400.0f, HumidityValue = 65.0f, WaterLevelValue = 1.5f, Timestamp = DateTime.UtcNow, KPICategory = "Rexdale Pond Environment" }
             };
 
             var sensors = new List<IotSensor>

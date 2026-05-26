@@ -29,8 +29,12 @@ public static class MonitoringEndpoints
             await service.GetSensorReadingsAsync(sensorId));
 
         // Get all indicator groups
-        group.MapGet("/indicators", async (MonitoringService service) =>
-            await service.GetAllIndicatorsAsync());
+        group.MapGet("/indicators", async (int? days, MonitoringService service) =>
+            await service.GetAllIndicatorsAsync(days));
+
+        // Get indicators for a specific physical element (History)
+        group.MapGet("/indicators/element/{elementId:int}", async (int elementId, int? days, MonitoringService service) =>
+            await service.GetIndicatorsByElementIdAsync(elementId, days));
 
         // Get a specific indicator group
         group.MapGet("/indicators/{id:int}", async (int id, MonitoringService service) =>

@@ -27,9 +27,17 @@ public class MonitoringService
     }
 
     // ---AnalyticsIndicator Logic---
-    public async Task<List<AnalyticsIndicator>> GetAllIndicatorsAsync()
+    public async Task<List<AnalyticsIndicator>> GetAllIndicatorsAsync(int? days = null)
     {
-        return await _db.AnalyticsIndicators
+        var query = _db.AnalyticsIndicators.AsQueryable();
+
+        if (days.HasValue && days.Value > 0)
+        {
+            var cutoff = DateTime.UtcNow.AddDays(-days.Value);
+            query = query.Where(a => a.Timestamp >= cutoff);
+        }
+
+        return await query
             .Include(a => a.IotSensors)
             .OrderByDescending(a => a.Timestamp)
             .ToListAsync();
@@ -51,6 +59,23 @@ public class MonitoringService
             .ToListAsync();
     }
 
+    public async Task<List<AnalyticsIndicator>> GetIndicatorsByElementIdAsync(int elementId, int? days = null)
+    {
+        var query = _db.AnalyticsIndicators
+            .Where(a => a.ElementID == elementId);
+
+        if (days.HasValue && days.Value > 0)
+        {
+            var cutoff = DateTime.UtcNow.AddDays(-days.Value);
+            query = query.Where(a => a.Timestamp >= cutoff);
+        }
+
+        return await query
+            .OrderByDescending(a => a.Timestamp)
+            .Take(days.HasValue ? 1000 : 100) // Increase limit for larger timeframes
+            .ToListAsync();
+    }
+
     public async Task<AnalyticsIndicator> RecordReadingAsync(AnalyticsIndicator reading)
     {
         if (reading.Timestamp == default)
@@ -58,6 +83,23 @@ public class MonitoringService
 
         _db.AnalyticsIndicators.Add(reading);
         await _db.SaveChangesAsync();
+
+        // Hybrid Logic: Update all sensors at this location to point to this LATEST reading
+        if (reading.ElementID.HasValue)
+        {
+            var sensors = await _db.IotSensors
+                .Where(s => s.ElementID == reading.ElementID.Value)
+                .ToListAsync();
+
+            foreach (var sensor in sensors)
+            {
+                sensor.IndicatorID = reading.IndicatorID;
+                sensor.Status = "Active";
+            }
+
+            await _db.SaveChangesAsync();
+        }
+
         return reading;
     }
 
