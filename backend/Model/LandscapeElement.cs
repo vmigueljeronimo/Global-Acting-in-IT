@@ -25,6 +25,7 @@ public class LandscapeElement
     // Navigation properties for 1:N relationships
     public ICollection<Interaction> Interactions { get; set; } = new List<Interaction>();
     public ICollection<IotSensor> IotSensors { get; set; } = new List<IotSensor>();
+    public ICollection<AnalyticsIndicator> AnalyticsIndicators { get; set; } = new List<AnalyticsIndicator>();
 
     // Navigation properties for M:N relationships
     public ICollection<TreeSpecies> TreeSpecies { get; set; } = new List<TreeSpecies>();

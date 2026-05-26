@@ -14,6 +14,12 @@ public class AnalyticsIndicator
     [Key]
     public int IndicatorID { get; set; }
 
+    // Foreign Key connecting this reading to a physical Landscape Element.
+    public int? ElementID { get; set; }
+
+    [ForeignKey("ElementID")]
+    public LandscapeElement? LandscapeElement { get; set; }
+
     // The actual recorded values from various sensors and when they were taken.
     public float AirTemperatureValue { get; set; }
     public float WaterTemperatureValue { get; set; }
