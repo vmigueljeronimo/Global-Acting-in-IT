@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
 export interface Pond {
+  id: number;
   name: string;
   section: string;
   type: string;
@@ -55,12 +56,15 @@ export function useWaterData(): UseWaterDataReturn {
           .then(r => r.ok ? r.json() : [])
           .then((indicators: any[]) => {
             const newPonds: Pond[] = pondEls.map(el => {
-              const matched = indicators.find((ind: any) => {
-                const firstSensor = ind.iotSensors?.[0];
-                if (firstSensor?.elementID === el.id) return true;
-                return ind.kpiCategory?.toLowerCase() === el.name.toLowerCase();
-              });
+              // Now that we have historical logs, we find the LATEST indicator for this element
+              const readings = indicators
+                .filter((ind: any) => ind.elementID === el.id)
+                .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+              const matched = readings[0]; // Latest entry
+
               return {
+                id: el.id,
                 name: el.name,
                 section: '',
                 type: 'Monitored',
@@ -70,7 +74,7 @@ export function useWaterData(): UseWaterDataReturn {
                 oxygen:     matched && matched.airQualityValue > 0       ? matched.airQualityValue       : null,
                 temp:       matched && matched.waterTemperatureValue > 0 ? matched.waterTemperatureValue : null,
                 airTemp:    matched && matched.airTemperatureValue > 0   ? matched.airTemperatureValue   : null,
-                turbidity:  matched && Number.isFinite(Number(matched.turbidityValue)) ? Number(matched.turbidityValue) : null,
+                turbidity:  matched && matched.turbidityValue > 0        ? matched.turbidityValue        : null,
                 humidity:   matched && matched.humidityValue > 0         ? matched.humidityValue         : null,
                 waterLevel: matched && matched.waterLevelValue > 0       ? matched.waterLevelValue       : null,
               };
@@ -95,7 +99,7 @@ export function useWaterData(): UseWaterDataReturn {
     // Set up 10-second refresh interval
     const interval = setInterval(() => {
       fetchData();
-    }, 3000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [fetchData]);

@@ -1,6 +1,6 @@
 # Humber Arboretum Dashboard
 
-A web-based environmental monitoring dashboard for the **Humber Arboretum**, built to track water quality data and tree species across the arboretum's monitoring locations. It connects to a REST API backend and provides interactive charts, maps, and PDF reports.
+A web-based environmental monitoring dashboard for the **Humber Arboretum**, built to track water quality data, tree species, and fish populations across the arboretum's monitoring locations. It connects to a REST API backend and provides interactive charts, maps, and PDF reports.
 
 ---
 
@@ -21,9 +21,7 @@ A web-based environmental monitoring dashboard for the **Humber Arboretum**, bui
 
 ## What This Is
 
-This repository is the **frontend dashboard** of a larger system. It is a Single Page Application (SPA) built with React and TypeScript. It displays real-time environmental data collected from IoT sensors placed around the Humber Arboretum — things like pond pH, water temperature, dissolved oxygen, and turbidity — and also lets users browse and log tree species.
-
-The dashboard does **not** collect sensor data itself. It reads data stored in the backend and displays it visually.
+This repository is the **frontend dashboard** of a larger system. It is a Single Page Application (SPA) built with React and TypeScript. It displays real-time environmental data collected from IoT sensors placed around the Humber Arboretum — things like pond pH, air/water temperature, dissolved oxygen, humidity, and turbidity — and provides administrative tools for managing the park's biological assets.
 
 ---
 
@@ -34,14 +32,10 @@ The dashboard does **not** collect sensor data itself. It reads data stored in t
 | Language | TypeScript |
 | UI Framework | React 19 |
 | Build Tool | Vite |
-| Routing | React Router v7 |
-| UI Components | Material UI (MUI) v9 |
 | Icons | Lucide React |
 | Charts | Recharts |
 | Maps | React Leaflet + Leaflet.heat |
 | PDF Generation | jsPDF + jspdf-autotable |
-| Linting | ESLint + TypeScript ESLint |
-| Containerization | Docker + Nginx |
 
 ---
 
@@ -49,199 +43,81 @@ The dashboard does **not** collect sensor data itself. It reads data stored in t
 
 ```
 dashboard/
-├── public/                      # Static assets served as-is
 ├── src/
-│   ├── main.tsx                 # React entry point — mounts the app
-│   ├── App.tsx                  # Root component with routing & layout
 │   ├── components/
-│   │   ├── Navbar.tsx           # Top bar: logo, theme toggle, logout button
-│   │   └── Sidebar.tsx          # Left nav: page links, user profile modal
+│   │   ├── Navbar.tsx           # Logo, theme toggle, logout
+│   │   └── Sidebar.tsx          # Navigation links
 │   ├── context/
-│   │   └── ThemeContext.tsx     # Light/dark theme toggle (React Context)
+│   │   └── ThemeContext.tsx     # Light/dark theme state
 │   ├── pages/
-│   │   ├── Login.tsx            # Login and register forms
-│   │   ├── Home.tsx             # Overview dashboard with summary cards & charts
-│   │   ├── Water.tsx            # Water quality monitoring with map & trends
-│   │   ├── Trees.tsx            # Tree species catalog with search & map
-│   │   └── AddData.tsx          # Forms to log new water readings or tree species
+│   │   ├── Home.tsx             # Overview charts & global report
+│   │   ├── Water.tsx            # Live map, trends, & location history
+│   │   ├── Trees.tsx            # Tree species catalogue
+│   │   ├── DataManagement.tsx   # Admin: View/Edit/Delete all assets (Trees, Fish, Water, Locations)
+│   │   └── AddData.tsx          # Admin: Log new readings, species, or fish
 │   ├── hooks/
-│   │   ├── useWaterData.ts      # Hook to fetch water quality data
-│   │   └── useTreeData.ts       # Hook to fetch tree data
+│   │   └── useWaterData.ts      # Fetches & maps latest station logs
 │   └── utils/
-│       └── generateReport.ts    # Generates a multi-page PDF report
-├── assets/
-│   └── humber-logo.png          # Humber Arboretum logo
-├── Dockerfile                   # Multi-stage build: Node (build) → Nginx (serve)
-├── docker-compose.dashboard.yml # Production container configuration
-├── nginx.conf.template          # Nginx config: SPA routing + /api proxy
-├── vite.config.ts               # Dev server proxy config
-└── .gitlab-ci.yml               # CI/CD pipeline (build & deploy)
+│       └── generateReport.ts    # PDF report generation logic
+├── Dockerfile                   # Multi-stage production build
+├── docker-compose.yml           # Local dev compose
+└── nginx.conf.template          # Nginx production proxy config
 ```
 
 ---
 
 ## Features
 
-### Home Page
-- Personalized greeting using the logged-in user's name
-- Quick-access cards to the Water, Trees, and Add Data sections
-- Overview charts: average pond pH and dissolved oxygen across all monitored ponds
-- Button to download a full PDF environmental report
+### Water Quality & IoT Monitoring
+- **Interactive Map:** Shows all station locations with real-time popup summaries.
+- **Location History:** Click any station to view **Historical Line Graphs** for specific metrics (pH, Temp, etc.).
+- **Custom Timeframes:** Toggle between a **Live Feed** or enter a **Custom Day Range** (e.g., last 30 days) to see long-term trends.
+- **Dashed Gap Visualization:** Clearly distinguishes between actual recorded readings and periods where sensors were offline using dashed line styling.
+- **Split Temperature:** Separate tracking for **Air Temperature** and **Water Temperature**.
+- **Humidity Tracking:** Live atmospheric humidity monitoring at all stations.
+- **Heatmap Overlay:** Dynamic pH intensity visualization across the park.
 
-### Water Quality Monitoring
-- Interactive map showing all pond monitoring locations
-- Color-coded heatmap overlay based on measured pH values
-- Sortable table with each pond's latest readings (pH, dissolved oxygen, temperature, turbidity)
-- Status badges (Normal / Alert) based on safe threshold ranges
-- 7-day trend line charts per metric
-- Heatmap style options: Classic, Colorblind-friendly, High Contrast
+### Administrative Asset Management
+- **Unified Management:** The `Data Management` section allows admins to browse, search, and **Edit/Delete** any record in the system.
+- **Fish Population:** Full CRUD for fish species, including **Image Uploads** to provide visual identification for the AR app.
+- **Tree Catalogue:** Management of tree species and their specific physical locations in the park.
+- **Location Control:** Add or modify the physical GPS coordinates and QR tokens for arboretum elements.
 
-### Tree Species Catalog
-- Browse all tree species in the arboretum database
-- Search by common name, scientific name, habitat type, or description
-- Map showing tree monitoring locations across the arboretum
-- Summary statistics grouped by habitat type (Forest, Riparian, Garden)
-
-### Add Data
-- Tabbed form to log a new water quality reading (pH, dissolved O₂, temperature, turbidity)
-- Tabbed form to register a new tree species (name, scientific name, habitat, description, coordinates)
-- Input validation with real-time error feedback
+### Data Entry
+- **Log Water Data:** Manual override or entry for station parameters.
+- **Register Species:** Step-by-step forms for adding new trees or fish to the arboretum's digital brain.
 
 ### PDF Report
-Generated on demand from the Home page. Includes:
-- Summary counts (species, locations, readings, active alerts)
-- Full tree species table with habitat color-coding
-- Monitoring location coordinates table
-- Water quality readings with out-of-range values highlighted in red
-- Alert detail table showing sensor type, reading, and safe range
-
-**Safe threshold ranges used in the report:**
-| Metric | Safe Range |
-|---|---|
-| pH | 6.5 – 8.5 |
-| Temperature | 10 – 25 °C |
-| Dissolved Oxygen | 5 – 12 mg/L |
+Generates a comprehensive snapshot of the arboretum's health, including:
+- Summary counts and active alert status.
+- Detailed tables for Tree species and Physical Locations.
+- Water quality logs with **Air/Water Temp** and **Humidity** columns.
+- Visual highlighting for values outside safe ranges.
 
 ---
 
 ## How It Connects to the Backend
 
-The dashboard communicates with the backend exclusively through a REST API. All requests go to paths starting with `/api/`.
-
-### API Endpoints Used
+The dashboard proxies all requests starting with `/api/` to the backend REST API.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/users/login` | Log in with email and password |
-| POST | `/api/users/register` | Create a new user account |
-| GET | `/api/arboretum/trees` | List all tree species |
-| POST | `/api/arboretum/trees` | Add a new tree species |
-| GET | `/api/arboretum/elements` | List all monitoring locations |
-| POST | `/api/arboretum/elements` | Add a new monitoring location |
-| GET | `/api/monitoring/indicators` | Fetch water quality readings |
-| POST | `/api/monitoring/indicators` | Submit a new water reading |
-| GET | `/api/monitoring/alerts` | Fetch active alert rules |
-
-### How the Proxy Works
-
-In **development**, Vite's dev server intercepts any request to `/api/...` and forwards it to `http://localhost:80` (where the backend should be running). This is configured in `vite.config.ts`.
-
-In **production**, Nginx handles the same job: it serves the built React files for all page routes, and proxies `/api/*` requests to the backend container at the address set by the `BACKEND_URL` environment variable.
-
-```
-Browser → Nginx (port 80)
-            ├── /           → serves index.html  (SPA)
-            └── /api/*      → proxies to BACKEND_URL/api/*
-```
-
----
-
-## Authentication
-
-Authentication is session-based using the browser's `localStorage`.
-
-1. User submits email and password on the Login page
-2. A POST request is sent to `/api/users/login`
-3. On success, the returned user object `{ name, email }` is saved to `localStorage`
-4. Every protected route checks for this localStorage entry on load
-5. If no user is found, React Router redirects to `/login`
-6. Logging out clears localStorage and redirects to `/login`
-
-There are no JWTs or cookies — the session lives entirely in the browser's `localStorage`.
-
-### Protected Routes
-
-```
-/login       — Public (redirects to / if already logged in)
-/            — Home (protected)
-/water       — Water Quality (protected)
-/trees       — Tree Species (protected)
-/add-data    — Add Data (protected)
-```
+| GET | `/api/monitoring/indicators` | Fetch all logs (supports `?days=X`) |
+| GET | `/api/monitoring/indicators/element/{id}` | Fetch history for one location |
+| POST | `/api/monitoring/indicators` | Create a new log entry |
+| POST | `/api/pictures` | Upload species identification photos |
+| GET | `/api/arboretum/trees` | List tree species catalogue |
+| GET | `/api/arboretum/fish` | List fish species catalogue |
 
 ---
 
 ## Running Locally
 
-### Prerequisites
-- Node.js 20+
-- The backend API running and accessible (default: `http://localhost:80`)
-
-### Steps
+Requires Node.js 20+ and the backend API running at `http://localhost:80`.
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Start the development server
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`. API requests are automatically proxied to `http://localhost:80`.
-
----
-
-## Building for Production
-
-```bash
-npm run build
-```
-
-This produces a `dist/` folder with optimized static files ready to be served. These files are copied into the Nginx container during the Docker build.
-
----
-
-## Deployment
-
-The project is deployed automatically via GitLab CI/CD. The pipeline has two stages:
-
-### 1. Build
-- Triggered on every push to any branch
-- Builds a Docker image using the `Dockerfile`
-- Pushes the image to the GitLab Container Registry, tagged with the branch name
-- On the `main` branch, also tags the image as `latest`
-
-### 2. Deploy
-- Runs only on pushes to the `main` branch
-- Copies `docker-compose.dashboard.yml` to the production VM (`172.16.10.30`) via SCP
-- SSH into the VM, pulls the latest image, and runs `docker compose up -d`
-
-### Docker Setup
-
-The `Dockerfile` uses a two-stage build:
-
-**Stage 1 — Build:** Uses `node:20-alpine`. Installs dependencies and runs `npm run build`, outputting the static files to `dist/`.
-
-**Stage 2 — Serve:** Copies the `dist/` folder into an `nginx:alpine` image. Nginx serves the SPA and proxies `/api/` calls to the backend at runtime.
-
----
-
-## Environment Variables
-
-The only environment variable needed by the production container is:
-
-| Variable | Example Value | Description |
-|---|---|---|
-| `BACKEND_URL` | `http://172.16.20.20:80` | Base URL of the backend API server |
-
-This is set inside `docker-compose.dashboard.yml` and injected into `nginx.conf.template` when the container starts.
+App available at `http://localhost:5173`.

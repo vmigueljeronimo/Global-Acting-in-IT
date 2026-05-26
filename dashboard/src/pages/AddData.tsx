@@ -157,15 +157,19 @@ const AddData: React.FC = () => {
           ? new Date(`${waterForm.date}T${waterForm.time || '00:00'}:00Z`).toISOString()
           : new Date().toISOString();
 
+        const selectedElement = elements.find(el => el.elementName === waterForm.location);
+
         const res = await fetch('/api/monitoring/indicators', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            elementID:             selectedElement?.elementID,
             phValue:               parseFloat(waterForm.ph)               || 0,
             airTemperatureValue:   parseFloat(waterForm.airTemperature)   || 0,
             waterTemperatureValue: parseFloat(waterForm.waterTemperature) || 0,
             airQualityValue:       parseFloat(waterForm.dissolvedOxygen)  || 0,
-            humidityValue:         parseFloat(waterForm.turbidity)        || 0,
+            humidityValue:         parseFloat(waterForm.humidity)         || 0,
+            turbidityValue:        parseFloat(waterForm.turbidity)        || 0,
             moistureValue:    0,
             lightValue:       0,
             kpiCategory:      waterForm.location || 'Water Quality Log',
