@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
-import { Droplets, Activity, Thermometer, Eye, AlertTriangle, Waves } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Droplets, Activity, Thermometer, Eye, AlertTriangle, Waves, History, X, Zap } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -98,6 +98,7 @@ const arboretumBoundary: [number, number][] = [
   [43.7222186, -79.6034476],
   [43.7225459, -79.6031834],
   [43.7223368, -79.6040766],
+  [43.7233631, -79.6040766],
   [43.7233631, -79.6046966],
   [43.7242943, -79.6045313],
   [43.7245602, -79.6038484],
@@ -230,39 +231,50 @@ function ResetViewButton({ positions }: { positions: [number, number][] }) {
 
 const mapCenter: [number, number] = [43.7273, -79.6128];
 
-const trendData = [
-  { day: "Mon", ph: 7.1, o2: 6.9, temp: 20, humidity: 62, turbidity: 8,  waterLevel: 75 },
-  { day: "Tue", ph: 7.3, o2: 6.4, temp: 21, humidity: 58, turbidity: 11, waterLevel: 74 },
-  { day: "Wed", ph: 7.8, o2: 5.8, temp: 22, humidity: 65, turbidity: 14, waterLevel: 72 },
-  { day: "Thu", ph: 8.1, o2: 5.1, temp: 23, humidity: 70, turbidity: 18, waterLevel: 70 },
-  { day: "Fri", ph: 8.4, o2: 4.6, temp: 23, humidity: 72, turbidity: 22, waterLevel: 68 },
-  { day: "Sat", ph: 8.6, o2: 4.1, temp: 24, humidity: 68, turbidity: 27, waterLevel: 65 },
-  { day: "Sun", ph: 7.2, o2: 6.8, temp: 21, humidity: 60, turbidity: 10, waterLevel: 71 },
-];
-
 function TrendChart({ dark }: { dark: boolean }) {
-  const [selected, setSelected] = React.useState<"ph" | "o2" | "temp" | "humidity" | "turbidity" | "waterLevel">("ph");
+  const [history, setHistory] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = React.useState<"phValue" | "airQualityValue" | "waterTemperatureValue" | "humidityValue" | "turbidityValue" | "waterLevelValue">("phValue");
+  
+  useEffect(() => {
+    setLoading(true);
+    fetch('/api/monitoring/indicators?days=7')
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        // For the "Live View" effect on main page, we'll just show the raw recent points mapped for Recharts
+        const sorted = [...data].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+        const mapped = sorted.map((d: any) => ({
+          ...d,
+          unixTime: new Date(d.timestamp).getTime()
+        }));
+        setHistory(mapped);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   const gridColor = dark ? "#374151" : "#f0f0f0";
   const axisColor = dark ? "#6b7280" : "#9ca3af";
   const cardBg    = dark ? "#1f2937" : "#fff";
   const textColor = dark ? "#f9fafb" : "#111";
 
   const metrics = [
-    { key: "ph",         label: "pH",            color: "#3b82f6", unit: "",     domain: [6, 9]   as [number,number] },
-    { key: "o2",         label: "Dissolved O₂",  color: "#22c55e", unit: " mg/L",domain: [0, 10]  as [number,number] },
-    { key: "temp",       label: "Temperature",   color: "#f97316", unit: "°C",   domain: [15, 30] as [number,number] },
-    { key: "humidity",   label: "Humidity",      color: "#ec4899", unit: "%",    domain: [0, 100] as [number,number] },
-    { key: "turbidity",  label: "Turbidity",     color: "#a855f7", unit: " NTU", domain: [0, 35]  as [number,number] },
-    { key: "waterLevel", label: "Water Level",   color: "#0ea5e9", unit: " cm",  domain: [40, 100] as [number,number] },
+    { key: "phValue",               label: "pH",            color: "#3b82f6", unit: "" },
+    { key: "airQualityValue",       label: "Dissolved O₂",  color: "#22c55e", unit: " mg/L" },
+    { key: "waterTemperatureValue", label: "Temperature",   color: "#f97316", unit: "°C" },
+    { key: "humidityValue",         label: "Humidity",      color: "#ec4899", unit: "%" },
+    { key: "turbidityValue",        label: "Turbidity",     color: "#a855f7", unit: " NTU" },
+    { key: "waterLevelValue",       label: "Water Level",   color: "#0ea5e9", unit: " cm" },
   ] as const;
 
   const m = metrics.find(x => x.key === selected)!;
+  const now = Date.now();
+  const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
 
   return (
     <div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
         {metrics.map(metric => (
-          <button key={metric.key} onClick={() => setSelected(metric.key)} style={{
+          <button key={metric.key} onClick={() => setSelected(metric.key as any)} style={{
             display: "flex", alignItems: "center", gap: 6, padding: "6px 14px",
             borderRadius: 8,
             border: `1.5px solid ${selected === metric.key ? metric.color : (dark ? "#374151" : "#e5e7eb")}`,
@@ -275,24 +287,277 @@ function TrendChart({ dark }: { dark: boolean }) {
           </button>
         ))}
       </div>
-      <ResponsiveContainer width="100%" height={220}>
-        <LineChart data={trendData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
-          <CartesianGrid stroke={gridColor} vertical={false} />
-          <XAxis dataKey="day" tick={{ fontSize: 12, fill: axisColor }} tickLine={false} axisLine={false} />
-          <YAxis domain={m.domain} tick={{ fontSize: 11, fill: axisColor }} tickLine={false} axisLine={false} />
-          <Tooltip
-            contentStyle={{ background: cardBg, border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10, fontSize: 12 }}
-            labelStyle={{ color: textColor, fontWeight: 600, marginBottom: 4 }}
-            formatter={(value: any) => [`${value}${m.unit}`, m.label]}
-          />
-          <Line type="monotone" dataKey={m.key} stroke={m.color} strokeWidth={2.5}
-            dot={{ r: 4, fill: m.color, stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />
-        </LineChart>
-      </ResponsiveContainer>
+      <div style={{ height: 220, position: "relative" }}>
+        {loading ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: axisColor }}>Loading live trends...</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={history} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="colorTrend" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={m.color} stopOpacity={0.2}/>
+                  <stop offset="95%" stopColor={m.color} stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke={gridColor} vertical={false} />
+              <XAxis 
+                dataKey="unixTime" 
+                type="number" 
+                domain={[sevenDaysAgo, now]} 
+                tick={{ fontSize: 11, fill: axisColor }} 
+                tickFormatter={(t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                tickLine={false} 
+                axisLine={false} 
+              />
+              <YAxis tick={{ fontSize: 11, fill: axisColor }} tickLine={false} axisLine={false} />
+              <Tooltip
+                contentStyle={{ background: cardBg, border: `1px solid ${dark ? "#374151" : "#e5e7eb"}`, borderRadius: 10, fontSize: 12 }}
+                labelStyle={{ color: textColor, fontWeight: 600, marginBottom: 4 }}
+                labelFormatter={(t) => new Date(t).toLocaleString()}
+                formatter={(value: any) => [`${value.toFixed(2)}${m.unit}`, m.label]}
+              />
+              <Line 
+                type="monotone" 
+                dataKey={m.key} 
+                stroke={m.color} 
+                strokeWidth={1} 
+                strokeDasharray="4 4" 
+                dot={false} 
+                connectNulls={true} 
+              />
+              <Area 
+                type="monotone" 
+                dataKey={m.key} 
+                stroke={m.color} 
+                strokeWidth={2.5}
+                fill="url(#colorTrend)"
+                connectNulls={false} 
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
+      </div>
     </div>
   );
 }
 
+// ── Location History Modal Component ──────────────────────────────────────────
+function LocationHistoryModal({ locationID, locationName, onClose }: { locationID: number; locationName: string; onClose: () => void }) {
+  const { dark } = useTheme();
+  const [history, setHistory] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [metric, setMetric] = useState<any>({ key: "phValue", label: "pH", color: "#3b82f6", unit: "" });
+  const [timeframe, setTimeframe] = useState("0"); // "0" for Live Feed, or number of days
+  const [inputDays, setInputDays] = useState("7");
+
+  useEffect(() => {
+    setLoading(true);
+    const daysParam = timeframe === "0" ? "" : `?days=${timeframe}`;
+    fetch(`/api/monitoring/indicators/element/${locationID}${daysParam}`)
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const sorted = [...data].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+        
+        // Inject null points to create intentional breaks in the Area chart where there are gaps > 1 hour
+        const mapped: any[] = [];
+        for (let i = 0; i < sorted.length; i++) {
+          const currentUnix = new Date(sorted[i].timestamp).getTime();
+          mapped.push({ ...sorted[i], unixTime: currentUnix });
+          
+          if (i < sorted.length - 1) {
+             const nextUnix = new Date(sorted[i+1].timestamp).getTime();
+             // Adjust gap threshold based on timeframe (1 min for Live, 1 hour for days)
+             const gapThreshold = timeframe === "0" ? 60 * 1000 : 60 * 60 * 1000;
+             
+             if (nextUnix - currentUnix > gapThreshold) {
+                mapped.push({ unixTime: currentUnix + 1000 }); 
+             }
+          }
+        }
+        setHistory(mapped);
+      })
+      .finally(() => setLoading(false));
+  }, [locationID, timeframe]);
+
+  const xDomain = useMemo(() => {
+    const now = Date.now();
+    if (timeframe === "0") return ['auto', 'auto'];
+    const days = parseInt(timeframe);
+    return [now - (days * 24 * 60 * 60 * 1000), now];
+  }, [timeframe]);
+
+  const metrics = [
+    { key: "phValue",               label: "pH",            color: "#3b82f6", unit: "" },
+    { key: "waterTemperatureValue", label: "Water Temp",   color: "#f97316", unit: "°C" },
+    { key: "airTemperatureValue",   label: "Air Temp",     color: "#fbbf24", unit: "°C" },
+    { key: "airQualityValue",       label: "Dissolved O₂",  color: "#22c55e", unit: " mg/L" },
+    { key: "humidityValue",         label: "Humidity",      color: "#ec4899", unit: "%" },
+    { key: "turbidityValue",        label: "Turbidity",     color: "#a855f7", unit: " NTU" },
+    { key: "waterLevelValue",       label: "Water Level",   color: "#0ea5e9", unit: " cm" },
+  ];
+
+  const cardBg = dark ? "#1f2937" : "#fff";
+  const border = dark ? "#374151" : "#e5e7eb";
+  const text   = dark ? "#f9fafb" : "#111";
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+      <div style={{ background: cardBg, borderRadius: 24, width: "100%", maxWidth: 850, padding: 32, border: `1px solid ${border}`, boxShadow: "0 25px 60px rgba(0,0,0,0.25)" }}>
+        
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
+          <div>
+            <h2 style={{ margin: 0, color: text, fontSize: 22, fontWeight: 800 }}>{locationName} History</h2>
+            <p style={{ margin: "6px 0 0", color: dark ? "#9ca3af" : "#6b7280", fontSize: 14 }}>Explore detailed environmental data logs.</p>
+          </div>
+          <button onClick={onClose} style={{ 
+            background: dark ? "#374151" : "#f3f4f6", border: "none", borderRadius: "50%", 
+            width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center",
+            cursor: "pointer", color: dark ? "#9ca3af" : "#6b7280", transition: "all 0.2s"
+          }}><X size={20} /></button>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 20, marginBottom: 24, flexWrap: "wrap", alignItems: "center" }}>
+          {/* Metric Selector */}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {metrics.map(m => (
+              <button key={m.key} onClick={() => setMetric(m)} style={{
+                padding: "8px 16px", borderRadius: 12, border: `2px solid ${metric.key === m.key ? m.color : "transparent"}`,
+                background: metric.key === m.key ? m.color + "15" : (dark ? "#374151" : "#f9fafb"),
+                color: metric.key === m.key ? m.color : (dark ? "#9ca3af" : "#6b7280"),
+                fontSize: 13, fontWeight: 700, cursor: "pointer", transition: "all 0.2s"
+              }}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Custom Timeframe Selector */}
+          <div style={{ 
+            display: "inline-flex", background: dark ? "#111827" : "#f3f4f6", 
+            padding: 4, borderRadius: 12, border: `1px solid ${border}`,
+            alignItems: "center", gap: 4
+          }}>
+            <button 
+              onClick={() => setTimeframe("0")} 
+              style={{
+                display: "flex", alignItems: "center", gap: 5,
+                padding: "6px 14px", borderRadius: 9, border: "none",
+                background: timeframe === "0" ? (dark ? "#374151" : "#fff") : "transparent",
+                color: timeframe === "0" ? (dark ? "#fff" : "#111") : (dark ? "#9ca3af" : "#6b7280"),
+                boxShadow: timeframe === "0" && !dark ? "0 2px 4px rgba(0,0,0,0.05)" : "none",
+                fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.15s"
+              }}
+            >
+              <Zap size={12} />Live
+            </button>
+            
+            <div style={{ height: 20, width: 1, background: border, margin: "0 4px" }} />
+            
+            <span style={{ fontSize: 12, color: dark ? "#9ca3af" : "#6b7280", marginLeft: 4 }}>Last</span>
+            <input 
+              type="number" 
+              min="1" 
+              max="365"
+              value={inputDays}
+              onChange={(e) => setInputDays(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && setTimeframe(inputDays)}
+              style={{
+                width: 45, background: dark ? "#1f2937" : "#fff",
+                border: `1px solid ${border}`, borderRadius: 6,
+                padding: "4px 6px", fontSize: 12, color: text,
+                textAlign: "center", outline: "none"
+              }}
+            />
+            <span style={{ fontSize: 12, color: dark ? "#9ca3af" : "#6b7280" }}>Days</span>
+            <button 
+              onClick={() => setTimeframe(inputDays)}
+              style={{
+                padding: "5px 10px", borderRadius: 8, border: "none",
+                background: timeframe !== "0" ? "#2563eb" : "transparent",
+                color: timeframe !== "0" ? "#fff" : (dark ? "#9ca3af" : "#6b7280"),
+                fontSize: 11, fontWeight: 700, cursor: "pointer"
+              }}
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <div style={{ height: 380, position: "relative", background: dark ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.02)", borderRadius: 16, padding: "20px 10px 10px" }}>
+          {loading ? (
+            <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: dark ? "#9ca3af" : "#6b7280" }}>
+               <div className="spinner" style={{ width: 30, height: 30, border: "3px solid #ccc", borderTopColor: metric.color, borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+            </div>
+          ) : history.length === 0 ? (
+            <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: dark ? "#9ca3af" : "#6b7280", flexDirection: "column", gap: 10 }}>
+               <History size={32} opacity={0.3} />
+               <span>No data found for this period.</span>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={metric.color} stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor={metric.color} stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke={dark ? "#374151" : "#e5e7eb"} vertical={false} strokeDasharray="3 3" />
+                <XAxis 
+                  dataKey="unixTime" 
+                  type="number"
+                  domain={xDomain as any}
+                  tick={{ fontSize: 10, fill: dark ? "#9ca3af" : "#6b7280" }} 
+                  tickFormatter={(t) => {
+                    const d = new Date(t);
+                    return timeframe === "0" ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                  }}
+                  minTickGap={40}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis 
+                  tick={{ fontSize: 10, fill: dark ? "#9ca3af" : "#6b7280" }} 
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(val) => val.toFixed(1)}
+                />
+                <Tooltip 
+                  contentStyle={{ background: cardBg, border: `1px solid ${border}`, borderRadius: 12, boxShadow: "0 10px 25px rgba(0,0,0,0.15)", fontSize: 13 }}
+                  labelFormatter={(t) => new Date(t).toLocaleString()}
+                  formatter={(val: any) => [`${val.toFixed(2)}${metric.unit}`, metric.label]}
+                />
+                {/* Background dashed line to connect gaps */}
+                <Line 
+                  type="monotone" 
+                  dataKey={metric.key} 
+                  stroke={metric.color} 
+                  strokeWidth={1} 
+                  strokeDasharray="5 5" 
+                  dot={false} 
+                  connectNulls={true} 
+                  activeDot={false}
+                />
+                {/* Main solid area for real data segments */}
+                <Area 
+                  type="monotone" 
+                  dataKey={metric.key} 
+                  stroke={metric.color} 
+                  strokeWidth={3} 
+                  fillOpacity={1} 
+                  fill="url(#colorMetric)" 
+                  animationDuration={600} 
+                  connectNulls={false} 
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    </div>
+  );
+}
 
 interface MetricCardProps {
   icon: React.ReactNode;
@@ -374,6 +639,7 @@ const Water: React.FC = () => {
   const [sortCol, setSortCol] = useState<'name' | 'ph' | 'oxygen' | 'temp' | 'humidity' | 'turbidity' | 'waterLevel' | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedPresetId, setSelectedPresetId] = useState('classic');
+  const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
   const [editableColors, setEditableColors] = useState<Record<string, { low: string; mid: string; high: string }>>({
     colorblind: { low: "#fde725", mid: "#31688e", high: "#440154" },
     contrast:   { low: "#000000", mid: "#ff6600", high: "#ffffff" },
@@ -506,6 +772,15 @@ const Water: React.FC = () => {
   return (
     <div style={{ padding: "28px 28px 48px", background: pageBg, minHeight: "100vh" }}>
 
+      {/* History Modal */}
+      {historyTarget && (
+        <LocationHistoryModal 
+          locationID={historyTarget.id} 
+          locationName={historyTarget.name} 
+          onClose={() => setHistoryTarget(null)} 
+        />
+      )}
+
       {/* Map */}
       <div style={{
         background: card, borderRadius: 16,
@@ -552,9 +827,11 @@ const Water: React.FC = () => {
           />
           {ponds.filter(p => p.pos !== null).map((pond, idx) => (
             <Marker key={idx} position={pond.pos!} icon={waterIcon}>
-              <Popup minWidth={140} maxWidth={180}>
+              <Popup minWidth={180} maxWidth={220}>
                 <div style={{ fontSize: 11, lineHeight: 1.5 }}>
-                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>{pond.name}</div>
+                  <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    {pond.name}
+                  </div>
                   {[
                     { label: "pH",    value: pond.ph,         unit: "",     warn: pond.ph !== null && (pond.ph < 6.5 || pond.ph > 8.5) },
                     { label: "O₂",    value: pond.oxygen,     unit: " mg/L",warn: pond.oxygen !== null && pond.oxygen < 5 },
@@ -569,6 +846,19 @@ const Water: React.FC = () => {
                       </span>
                     </div>
                   ))}
+                  
+                  {/* View History Button in Map Popup */}
+                  <button 
+                    onClick={() => setHistoryTarget({ id: pond.id, name: pond.name })}
+                    style={{
+                      width: "100%", marginTop: 12, padding: "8px", borderRadius: 8,
+                      border: "none", background: "#2563eb", color: "#fff",
+                      fontSize: 11, fontWeight: 700, cursor: "pointer",
+                      display: "flex", alignItems: "center", justifyContent: "center", gap: 6
+                    }}
+                  >
+                    <History size={13} /> View History
+                  </button>
                 </div>
               </Popup>
             </Marker>
@@ -743,15 +1033,16 @@ const Water: React.FC = () => {
         padding: "20px 24px", marginBottom: 24, border: `1px solid ${cardBorder}`,
       }}>
         <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: textPrimary }}>
-          Water Quality Trend — Last 7 Days
+          Water Quality Trend — Last 7 Days (Averages)
         </div>
         <TrendChart dark={dark} />
       </div>
 
       {/* Pond List */}
       <div style={{ background: card, borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.04)", overflow: "hidden", marginTop: 24, border: `1px solid ${cardBorder}` }}>
-        <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, fontWeight: 600, color: textPrimary }}>
-          All Monitored Locations
+        <div style={{ padding: "16px 22px", borderBottom: `1px solid ${cardBorder}`, fontWeight: 600, color: textPrimary, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span>All Monitored Locations</span>
+          <span style={{ fontSize: 12, color: textSecondary, fontWeight: 400 }}>Click location to see details</span>
         </div>
         {loading ? (
           <div style={{ padding: "24px", textAlign: "center", color: textSecondary, fontSize: 13 }}>
@@ -786,7 +1077,8 @@ const Water: React.FC = () => {
                 return (
                   <tr
                     key={`${pond.name}-${i}`}
-                    style={{ background: rowBg, transition: "background 0.12s" }}
+                    style={{ background: rowBg, transition: "background 0.12s", cursor: "pointer" }}
+                    onClick={() => setHistoryTarget({ id: pond.id, name: pond.name })}
                     onMouseEnter={e => (e.currentTarget.style.background = dark ? "#2d3f52" : "#f0f7ff")}
                     onMouseLeave={e => (e.currentTarget.style.background = rowBg)}
                   >
@@ -819,9 +1111,9 @@ const Water: React.FC = () => {
                         </span>
                       ) : <span style={{ color: textSecondary }}>—</span>}
                     </td>
-                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp !== null ? `${pond.temp}°C` : '—'}</td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.temp !== null ? `${pond.temp.toFixed(1)}°C` : '—'}</td>
                     <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.humidity !== null ? `${pond.humidity.toFixed(1)}%` : '—'}</td>
-                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity !== null ? `${pond.turbidity} NTU` : '—'}</td>
+                    <td style={{ padding: "11px 16px", color: textSecondary }}>{pond.turbidity !== null ? `${pond.turbidity.toFixed(1)} NTU` : '—'}</td>
                     <td style={{ padding: "11px 16px" }}>
                       {pond.waterLevel !== null ? (() => {
                         const wlOk = pond.waterLevel >= 50 && pond.waterLevel <= 90;
@@ -829,7 +1121,7 @@ const Water: React.FC = () => {
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
                             background: wlOk ? "#f0f9ff" : "#fef2f2", color: wlOk ? "#0369a1" : "#ef4444" }}>
                             <span style={{ width: 7, height: 7, borderRadius: "50%", background: wlOk ? "#0ea5e9" : "#ef4444", display: "inline-block" }} />
-                            {pond.waterLevel} cm
+                            {pond.waterLevel.toFixed(1)} cm
                           </span>
                         );
                       })() : <span style={{ color: textSecondary }}>—</span>}

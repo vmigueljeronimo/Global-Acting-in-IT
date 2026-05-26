@@ -25,6 +25,7 @@ interface FishSpecies {
 
 interface Indicator {
   indicatorID: number;
+  elementID?: number;
   kpiCategory: string;
   phValue: number;
   airTemperatureValue: number;
@@ -513,7 +514,12 @@ const DataManagement = () => {
         <EditModal title="Edit Water Reading" onClose={() => setEditTarget(null)}
           onSave={() => handleSave("/api/monitoring/indicators", editTarget.indicatorID, fetchIndicators, "PATCH")} saving={saving}>
           <Field label="Location">
-            <input style={fieldStyle} value={editData.kpiCategory ?? ""} onChange={e => setEditData({ ...editData, kpiCategory: e.target.value })} />
+            <select style={fieldStyle} value={editData.elementID ?? ""} onChange={e => setEditData({ ...editData, elementID: parseInt(e.target.value) })}>
+              <option value="">Select location...</option>
+              {elements.map(el => (
+                <option key={el.elementID} value={el.elementID}>{el.elementName}</option>
+              ))}
+            </select>
           </Field>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <Field label="pH">
