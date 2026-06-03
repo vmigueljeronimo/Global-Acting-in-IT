@@ -1,0 +1,135 @@
+/* src/screens/SettingsScreen.module.css */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg-app);
+}
+
+.item {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.itemLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.itemTitle {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--green-900);
+}
+
+.itemSub {
+  font-size: 12px;
+  color: var(--green-400);
+}
+
+/* Toggle */
+.toggle {
+  width: 51px;
+  height: 31px;
+  background: var(--green-100);
+  border: none;
+  border-radius: 16px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.toggle.on {
+  background: var(--green-600);
+}
+.toggle::after {
+  content: '';
+  width: 27px;
+  height: 27px;
+  background: #fff;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: left 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle.on::after {
+  left: 22px;
+}
+
+/* Select pill button */
+.selectPill {
+  background: var(--green-50);
+  border: 1px solid var(--border-lt);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--green-600);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.selectPill:hover { background: var(--green-100); }
+
+/* Brightness */
+.brightnessRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sunIcon {
+  font-size: 14px;
+  color: var(--green-400);
+}
+
+.brightnessValue {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--green-600);
+  min-width: 32px;
+  text-align: right;
+}
+
+.slider {
+  width: 90px;
+  height: 4px;
+  background: var(--green-100);
+  border-radius: 2px;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  background: var(--green-600);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+}
+
+.version {
+  text-align: center;
+  font-size: 11px;
+  color: var(--green-200);
+  padding: 8px 0 4px;
+}

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm start *)",
+      "Read(//c/Users/migue/OneDrive - Office 365 Fontys/Desktop/Global Acting in IT/App/**)",
+      "Bash(docker compose *)",
+      "Bash(curl -s -w '\\\\n---STATUS:%{http_code}---\\\\n' -X POST http://localhost/api/arboretum/fish -H 'Content-Type: application/json' -d '{\"commonName\":\"TestFish\",\"scientificName\":\"Testus fishus\",\"description\":\"A test\",\"habitatType\":\"Pond\",\"typeID\":0}')"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\migue\\OneDrive - Office 365 Fontys\\Desktop\\Global Acting in IT\\App\\ar-app\\humber-arboretum\\.claude"
+    ]
+  }
+}
