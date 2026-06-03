@@ -16,6 +16,7 @@ builder.Services.AddDbContext<ArboretumDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("ArboretumConnection")));
 
 // --- 2. Register Services ---
+builder.Services.AddSingleton<AiValidationService>();
 builder.Services.AddScoped<ArboretumService>();
 builder.Services.AddScoped<MonitoringService>();
 builder.Services.AddScoped<EngagementService>();

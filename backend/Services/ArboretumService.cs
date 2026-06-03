@@ -6,19 +6,45 @@ namespace Arboretum.Backend.Services;
 public class ArboretumService
 {
     private readonly ArboretumDbContext _db;
+    private readonly AiValidationService _aiService;
 
-    public ArboretumService(ArboretumDbContext db)
+    public ArboretumService(ArboretumDbContext db, AiValidationService aiService)
     {
         _db = db;
+        _aiService = aiService;
     }
 
     // --- Fish Species ---
-    public async Task<List<FishSpecies>> GetAllFishAsync() => await _db.FishSpecies.ToListAsync();
+    public async Task<List<FishSpecies>> GetAllFishAsync()
+        => await _db.FishSpecies.Where(f => f.ValidationStatus == "active").ToListAsync();
+
+    public async Task<List<FishSpecies>> GetFlaggedFishAsync()
+        => await _db.FishSpecies
+            .Where(f => f.ValidationStatus == "pending" || f.ValidationStatus == "flagged")
+            .ToListAsync();
+
+    public async Task<FishSpecies?> ValidateFishAsync(int id)
+    {
+        var fish = await _db.FishSpecies.FindAsync(id);
+        if (fish == null) return null;
+
+        fish.ValidationStatus = "active";
+        fish.AiFlagReason = null;
+        await _db.SaveChangesAsync();
+        return fish;
+    }
+
     public async Task<FishSpecies?> GetFishByIdAsync(int id) => await _db.FishSpecies.FindAsync(id);
+
     public async Task<FishSpecies> CreateFishAsync(FishSpecies newFish)
     {
+        newFish.ValidationStatus = "pending";
         _db.FishSpecies.Add(newFish);
         await _db.SaveChangesAsync();
+
+        var picturesPath = Path.Combine(Directory.GetCurrentDirectory(), "pictures");
+        _ = Task.Run(async () => await _aiService.ValidateAsync(newFish.SpeciesID, picturesPath));
+
         return newFish;
     }
 

@@ -13,6 +13,15 @@ public static class ArboretumEndpoints
         group.MapGet("/fish", async (ArboretumService service) =>
             await service.GetAllFishAsync());
 
+        group.MapGet("/fish/flagged", async (ArboretumService service) =>
+            await service.GetFlaggedFishAsync());
+
+        group.MapPatch("/fish/{id:int}/validate", async (int id, ArboretumService service) =>
+        {
+            var fish = await service.ValidateFishAsync(id);
+            return fish is not null ? Results.Ok(fish) : Results.NotFound();
+        });
+
         group.MapGet("/fish/{id:int}", async (int id, ArboretumService service) =>
             await service.GetFishByIdAsync(id) is { } fish ? Results.Ok(fish) : Results.NotFound());
 

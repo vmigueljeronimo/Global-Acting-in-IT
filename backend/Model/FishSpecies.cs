@@ -27,6 +27,12 @@ public class FishSpecies
     [MaxLength(255)]
     public string? ImageFileName { get; set; }
 
+    [MaxLength(20)]
+    public string ValidationStatus { get; set; } = "pending";
+
+    [Column(TypeName = "text")]
+    public string? AiFlagReason { get; set; }
+
     // Navigation property for M:N relationship with LandscapeElements
     public ICollection<LandscapeElement> LandscapeElements { get; set; } = new List<LandscapeElement>();
 }
