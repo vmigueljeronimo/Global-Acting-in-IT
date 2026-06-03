@@ -43,15 +43,15 @@ public class AiValidationService
         var ext = Path.GetExtension(fish.ImageFileName).ToLowerInvariant();
         var mediaType = ext switch
         {
-            ".png"  => Base64ImageSource.MediaType.ImagePng,
-            ".gif"  => Base64ImageSource.MediaType.ImageGif,
-            ".webp" => Base64ImageSource.MediaType.ImageWebP,
-            _       => Base64ImageSource.MediaType.ImageJpeg,
+            ".png"  => MediaType.ImagePng,
+            ".gif"  => MediaType.ImageGif,
+            ".webp" => MediaType.ImageWebP,
+            _       => MediaType.ImageJpeg,
         };
 
         try
         {
-            var response = await _client.Messages.CreateAsync(new MessageCreateParams
+            var response = await _client.Messages.Create(new MessageCreateParams
             {
                 Model = "claude-opus-4-7",
                 MaxTokens = 1024,
