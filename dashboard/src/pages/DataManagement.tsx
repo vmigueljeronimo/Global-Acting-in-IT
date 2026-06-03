@@ -3,6 +3,7 @@ import {
   Trash2, Pencil, Search, AlertCircle, TreePine, Droplets, MapPin,
   X, Check, ChevronUp, ChevronDown, ChevronsLeft, ChevronsRight,
   ChevronLeft, ChevronRight, Fish, Image as ImageIcon, Upload,
+  ShieldAlert, Clock,
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
@@ -21,6 +22,11 @@ interface FishSpecies {
   habitatType: string;
   description: string;
   imageFileName?: string;
+}
+
+interface FlaggedFish extends FishSpecies {
+  validationStatus: string;
+  aiFlagReason?: string;
 }
 
 interface Indicator {
@@ -44,16 +50,17 @@ interface Element {
   qrCodeToken: string;
 }
 
-type Tab = "trees" | "fish" | "water" | "locations";
+type Tab = "trees" | "fish" | "water" | "locations" | "flagged";
 type SortDir = "asc" | "desc";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode; activeLight: string; activeDark: string; activeBgLight: string; activeBgDark: string }[] = [
-  { id: "trees",     label: "Trees",     icon: <TreePine size={15} />, activeLight: "#16a34a", activeDark: "#4ade80", activeBgLight: "#f0fdf4", activeBgDark: "#14532d" },
-  { id: "fish",      label: "Fish",      icon: <Fish     size={15} />, activeLight: "#ea580c", activeDark: "#fb923c", activeBgLight: "#fff7ed", activeBgDark: "#431407" },
-  { id: "water",     label: "Water",     icon: <Droplets size={15} />, activeLight: "#2563eb", activeDark: "#60a5fa", activeBgLight: "#eff6ff", activeBgDark: "#1e3a5f" },
-  { id: "locations", label: "Locations", icon: <MapPin   size={15} />, activeLight: "#374151", activeDark: "#d1d5db", activeBgLight: "#f3f4f6", activeBgDark: "#1f2937" },
+  { id: "trees",     label: "Trees",     icon: <TreePine    size={15} />, activeLight: "#16a34a", activeDark: "#4ade80", activeBgLight: "#f0fdf4", activeBgDark: "#14532d" },
+  { id: "fish",      label: "Fish",      icon: <Fish        size={15} />, activeLight: "#ea580c", activeDark: "#fb923c", activeBgLight: "#fff7ed", activeBgDark: "#431407" },
+  { id: "water",     label: "Water",     icon: <Droplets    size={15} />, activeLight: "#2563eb", activeDark: "#60a5fa", activeBgLight: "#eff6ff", activeBgDark: "#1e3a5f" },
+  { id: "locations", label: "Locations", icon: <MapPin      size={15} />, activeLight: "#374151", activeDark: "#d1d5db", activeBgLight: "#f3f4f6", activeBgDark: "#1f2937" },
+  { id: "flagged",   label: "Flagged",   icon: <ShieldAlert size={15} />, activeLight: "#d97706", activeDark: "#fbbf24", activeBgLight: "#fffbeb", activeBgDark: "#451a03" },
 ];
 
 const HABITATS = ["All", "Forest", "Riparian", "Garden", "Lake", "Pond", "Unknown"];
@@ -71,12 +78,13 @@ const DataManagement = () => {
   const [habitatFilter, setHabitatFilter] = useState("All");
   const [locationTypeFilter, setLocationTypeFilter] = useState<"all" | "pond" | "tree">("all");
 
-  const [trees,      setTrees]      = useState<TreeSpecies[]>([]);
-  const [fish,       setFish]       = useState<FishSpecies[]>([]);
-  const [indicators, setIndicators] = useState<Indicator[]>([]);
-  const [elements,   setElements]   = useState<Element[]>([]);
-  const [loading,    setLoading]    = useState(false);
-  const [error,      setError]      = useState("");
+  const [trees,        setTrees]        = useState<TreeSpecies[]>([]);
+  const [fish,         setFish]         = useState<FishSpecies[]>([]);
+  const [indicators,   setIndicators]   = useState<Indicator[]>([]);
+  const [elements,     setElements]     = useState<Element[]>([]);
+  const [flaggedFish,  setFlaggedFish]  = useState<FlaggedFish[]>([]);
+  const [loading,      setLoading]      = useState(false);
+  const [error,        setError]        = useState("");
 
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [editData,   setEditData]   = useState<any>({});
@@ -137,6 +145,17 @@ const DataManagement = () => {
     finally { setLoading(false); }
   };
 
+  const fetchFlaggedFish = async () => {
+    setLoading(true); setError("");
+    try {
+      const res = await fetch("/api/arboretum/fish/flagged");
+      if (!res.ok) throw new Error("Failed to fetch flagged fish");
+      const data = await res.json();
+      setFlaggedFish(Array.isArray(data) ? data : []);
+    } catch (e: any) { setError(e.message); }
+    finally { setLoading(false); }
+  };
+
   useEffect(() => {
     setSearch(""); setPage(1); setSortKey(""); setSortDir("asc");
     setHabitatFilter("All"); setLocationTypeFilter("all");
@@ -144,6 +163,7 @@ const DataManagement = () => {
     if      (activeTab === "trees")     fetchTrees();
     else if (activeTab === "fish")      fetchFish();
     else if (activeTab === "water")     fetchIndicators();
+    else if (activeTab === "flagged")   fetchFlaggedFish();
     else                                fetchElements();
   }, [activeTab]);
 
@@ -208,7 +228,7 @@ const DataManagement = () => {
     );
   }, [elements, search, locationTypeFilter, sortKey, sortDir]);
 
-  const activeData = activeTab === "trees" ? filteredTrees : activeTab === "fish" ? filteredFish : activeTab === "water" ? filteredIndicators : filteredElements;
+  const activeData = activeTab === "trees" ? filteredTrees : activeTab === "fish" ? filteredFish : activeTab === "water" ? filteredIndicators : activeTab === "flagged" ? flaggedFish : filteredElements;
   const totalPages = Math.max(1, Math.ceil(activeData.length / pageSize));
   const safePage   = Math.min(page, totalPages);
   const pageData   = activeData.slice((safePage - 1) * pageSize, safePage * pageSize);
@@ -238,6 +258,14 @@ const DataManagement = () => {
       refetch();
     } catch (e: any) { alert(e.message); }
     finally { setSaving(false); }
+  };
+
+  const handleValidate = async (id: number) => {
+    try {
+      const res = await fetch(`/api/arboretum/fish/${id}/validate`, { method: "PATCH" });
+      if (!res.ok) throw new Error("Validation failed");
+      fetchFlaggedFish();
+    } catch (e: any) { alert(e.message); }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -656,6 +684,51 @@ const DataManagement = () => {
     </>
   );
 
+  // ── Flagged fish card grid ────────────────────────────────────────────────
+  const FlaggedTable = () => (
+    <div style={{ padding: 24, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
+      {flaggedFish.map(f => (
+        <div key={f.speciesID} style={{
+          background: cardBg, border: `1px solid ${border}`, borderRadius: 14, overflow: "hidden",
+          boxShadow: dark ? "0 2px 8px rgba(0,0,0,0.3)" : "0 1px 4px rgba(0,0,0,0.06)",
+          display: "flex", flexDirection: "column",
+        }}>
+          <div style={{ width: "100%", height: 160, background: inputBg, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", borderBottom: `1px solid ${border}` }}>
+            {f.imageFileName
+              ? <img src={`/api/pictures/${f.imageFileName}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={f.commonName} />
+              : <Fish size={48} color={textSecondary} opacity={0.3} />}
+          </div>
+          <div style={{ padding: "14px 16px", flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+            <span style={{ fontWeight: 700, fontSize: 15, color: textPrimary }}>{f.commonName}</span>
+            <em style={{ color: textSecondary, fontSize: 13 }}>{f.scientificName}</em>
+            {f.validationStatus === "flagged" ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600, background: dark ? "#450a0a" : "#fef2f2", color: dark ? "#f87171" : "#ef4444", width: "fit-content" }}>
+                <ShieldAlert size={12} /> Flagged by AI
+              </span>
+            ) : (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600, background: dark ? "#451a03" : "#fffbeb", color: dark ? "#fbbf24" : "#d97706", width: "fit-content" }}>
+                <Clock size={12} /> Pending
+              </span>
+            )}
+            {f.aiFlagReason && (
+              <p style={{ fontSize: 12, color: textSecondary, margin: "4px 0 0", lineHeight: 1.5, borderTop: `1px solid ${border}`, paddingTop: 8 }}>
+                {f.aiFlagReason}
+              </p>
+            )}
+            <div style={{ display: "flex", gap: 8, marginTop: "auto", paddingTop: 12 }}>
+              <button onClick={() => handleValidate(f.speciesID)} style={{ flex: 1, padding: "9px", borderRadius: 8, border: "none", background: dark ? "#14532d" : "#f0fdf4", color: dark ? "#4ade80" : "#16a34a", cursor: "pointer", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                <Check size={14} /> Validate
+              </button>
+              <button onClick={() => handleDelete("/api/arboretum/fish", f.speciesID, fetchFlaggedFish)} style={{ flex: 1, padding: "9px", borderRadius: 8, border: "none", background: dark ? "#450a0a" : "#fef2f2", color: dark ? "#f87171" : "#ef4444", cursor: "pointer", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                <Trash2 size={14} /> Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div style={{ padding: "28px 28px 48px", background: dark ? "#111827" : "#f7f8fa", minHeight: "100vh" }}>
@@ -697,7 +770,7 @@ const DataManagement = () => {
             <Search size={15} color={textSecondary} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
             <input
               type="text"
-              placeholder={activeTab === "trees" ? "Search trees…" : activeTab === "fish" ? "Search fish…" : activeTab === "water" ? "Search locations…" : "Search names…"}
+              placeholder={activeTab === "trees" ? "Search trees…" : activeTab === "fish" ? "Search fish…" : activeTab === "water" ? "Search locations…" : activeTab === "flagged" ? "Search flagged…" : "Search names…"}
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{ width: "100%", padding: "9px 14px 9px 36px", borderRadius: 9, border: `1px solid ${border}`, background: inputBg, color: textPrimary, fontSize: 14, outline: "none", boxSizing: "border-box" }}
@@ -723,7 +796,7 @@ const DataManagement = () => {
           )}
 
           <span style={{ marginLeft: "auto", fontSize: 13, color: textSecondary, fontWeight: 500, whiteSpace: "nowrap" }}>
-            {activeData.length} {activeTab === "trees" ? "species" : activeTab === "fish" ? "species" : activeTab === "water" ? "readings" : "locations"}
+            {activeData.length} {activeTab === "trees" ? "species" : activeTab === "fish" ? "species" : activeTab === "water" ? "readings" : activeTab === "flagged" ? "flagged" : "locations"}
           </span>
         </div>
 
@@ -741,6 +814,7 @@ const DataManagement = () => {
             {activeTab === "fish"      && <FishTable />}
             {activeTab === "water"     && <WaterTable />}
             {activeTab === "locations" && <LocationsTable />}
+            {activeTab === "flagged"   && <FlaggedTable />}
           </div>
         )}
       </div>
