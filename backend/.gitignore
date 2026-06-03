@@ -1,0 +1,16 @@
+# Ignore the PostgreSQL data directory
+postgres-data/
+
+# Ignore the compiled binaries
+bin/
+
+# Ignore the object files
+obj/
+
+# Ignore Visual Studio files
+.vs/
+
+*.png
+
+# Ignore the pictures directory
+pictures/

@@ -1,0 +1,14 @@
+services:
+  web:
+    # Update this line with your actual registry path
+    image: git.technikum-wien.at:5050/global-acting-in-it/unlymmited-potential/backend:latest
+    container_name: aspnet-web
+    restart: always
+    ports:
+      - "80:80"
+    environment:
+      ASPNETCORE_URLS: "http://+:80"
+      ConnectionStrings__DefaultConnection: "Host=172.16.20.30;Port=5432;Database=contactdb;Username=postgres;Password=postgres"
+      ConnectionStrings__ArboretumConnection: "Host=172.16.20.30;Port=5432;Database=arboretumdb;Username=postgres;Password=postgres"
+    volumes:
+      - ./pictures:/app/pictures

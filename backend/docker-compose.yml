@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:18
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_DB: contactdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d contactdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aspnet-web
+    depends_on:
+     db:
+      condition: service_healthy
+    ports:
+      - "80:80"
+    environment:
+      ASPNETCORE_URLS: "http://+:80"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=contactdb;Username=postgres;Password=postgres"
+      ConnectionStrings__ArboretumConnection: "Host=db;Port=5432;Database=arboretumdb;Username=postgres;Password=postgres"
+    volumes:
+      - ./pictures:/app/pictures

@@ -1,0 +1,67 @@
+@URL = http://localhost:80
+
+###Hello World
+
+GET {{URL}}/hello  
+
+
+### Get all contacts
+GET {{URL}}/contacts
+
+
+### Get contact by ID 
+GET {{URL}}/contacts/1
+
+
+### Create a new contact
+POST {{URL}}/contacts
+Content-Type: application/json
+
+{
+  "name": "test-test",
+  "email": "test@example.com",
+  "phone": "13243243-456-7890"
+}
+
+### Update contact 
+PUT {{URL}}/contacts/1
+Content-Type: application/json
+
+{
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "phone": "098-765-4321"
+}
+
+### Delete contact (replace 1 with actual ID)
+DELETE {{URL}}/contacts/6
+
+#----------------------------------------------------------#
+
+
+### Get all fish species
+GET {{URL}}/fishspecies
+
+### Get fish species by ID
+GET {{URL}}/fishspecies/1
+
+### Create a new fish species
+POST {{URL}}/fishspecies
+Content-Type: application/json
+
+{
+  "CommonName": "Goldfish",
+  "description": "A small freshwater fish."
+}
+
+### Update fish species
+PUT {{URL}}/fishspecies/1
+Content-Type: application/json
+
+{
+  "commonName": "Koi",
+  "description": "An updated description for the fish."
+}
+
+### Delete fish species (replace 1 with actual ID)
+DELETE {{URL}}/fishspecies/1
